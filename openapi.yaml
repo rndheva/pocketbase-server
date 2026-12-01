@@ -23,6 +23,223 @@ components:
       in: header
       name: Authorization
       description: Token dari /api/collections/users/auth-with-password
+  schemas:
+    HealthOut:
+      type: object
+      description: Respons cek layanan hidup.
+      properties:
+        message:
+          type: string
+          example: API is healthy.
+        code:
+          type: integer
+          example: 200
+        data:
+          type: object
+    ErrorResponse:
+      type: object
+      description: Bentuk galat standar layanan.
+      properties:
+        message:
+          type: string
+          example: Stop_id wajib diisi.
+        status:
+          type: integer
+          example: 400
+          description: Kode status HTTP.
+        data:
+          type: object
+    LoginIn:
+      type: object
+      required:
+      - identity
+      - password
+      description: Isi permintaan login operator.
+      properties:
+        identity:
+          type: string
+          description: Email atau username akun operator.
+        password:
+          type: string
+          description: Password akun operator.
+    LoginOut:
+      type: object
+      description: Hasil login operator.
+      properties:
+        token:
+          type: string
+          description: Token untuk header Authorization pada endpoint operator.
+        record:
+          type: object
+          description: Data akun operator.
+    LocationIn:
+      type: object
+      required:
+      - bus_id
+      - latitude
+      - longitude
+      description: Isi laporan posisi bus.
+      properties:
+        bus_id:
+          type: string
+          description: ID bus yang melapor.
+        latitude:
+          type: number
+          description: Lintang posisi bus saat ini (derajat desimal).
+        longitude:
+          type: number
+          description: Bujur posisi bus saat ini (derajat desimal).
+        speed:
+          type: number
+          description: Kecepatan dalam km/jam (opsional).
+    EventIn:
+      type: object
+      required:
+      - event_id
+      - bus_id
+      - trip_id
+      - stop_id
+      - jenis
+      description: Isi satu kejadian penumpang naik atau turun.
+      properties:
+        event_id:
+          type: string
+          description: ID unik kejadian dari perangkat. ID yang sama tidak dihitung dua kali.
+        bus_id:
+          type: string
+          description: ID bus tempat penumpang naik atau turun.
+        trip_id:
+          type: string
+          description: ID perjalanan (trip) yang sedang berjalan.
+        stop_id:
+          type: string
+          description: ID halte tempat kejadian berlangsung.
+        jenis:
+          type: string
+          enum:
+          - board
+          - alight
+          description: board = penumpang naik, alight = penumpang turun.
+    EventOut:
+      type: object
+      description: Okupansi bus setelah kejadian dicatat.
+      properties:
+        duplicate:
+          type: boolean
+          description: true bila event_id sudah pernah dicatat (kiriman ulang).
+        bus_id:
+          type: string
+        current:
+          type: integer
+          description: Jumlah penumpang di bus sekarang.
+        percentage:
+          type: number
+          description: Persentase keterisian bus.
+        category:
+          type: string
+          enum:
+          - lengang
+          - sedang
+          - ramai
+          - penuh
+          description: Kategori okupansi.
+    Stop:
+      type: object
+      description: Satu halte.
+      properties:
+        id:
+          type: string
+          example: 9uetqngs2hzpctz
+        name:
+          type: string
+          example: Terminal Cicaheum
+        latitude:
+          type: number
+          example: -6.9013
+        longitude:
+          type: number
+          example: 107.6582
+    RouteInfo:
+      type: object
+      description: Ringkasan rute bus.
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: A
+        name:
+          type: string
+          example: Cicaheum - Cibeureum
+        color:
+          type: string
+          example: '#1E88E5'
+          description: Warna rute untuk tampilan peta.
+    OccupancyInfo:
+      type: object
+      description: Keterisian bus saat ini.
+      properties:
+        current:
+          type: integer
+          description: Jumlah penumpang di bus.
+          example: 3
+        capacity:
+          type: integer
+          description: Kapasitas bus.
+          example: 30
+        percentage:
+          type: number
+          description: Persentase keterisian.
+          example: 10
+        category:
+          type: string
+          enum:
+          - lengang
+          - sedang
+          - ramai
+          - penuh
+          example: lengang
+        updated:
+          type: string
+          description: Waktu pembaruan terakhir (UTC).
+          example: '2026-11-22 02:36:50.397Z'
+    ArrivalItem:
+      type: object
+      description: Satu bus yang akan tiba di halte.
+      properties:
+        bus_id:
+          type: string
+        plate:
+          type: string
+          example: D 7002 AB
+          description: Plat nomor bus.
+        route:
+          $ref: '#/components/schemas/RouteInfo'
+        distance_km:
+          type: number
+          example: 6.9
+          description: Jarak bus ke halte (km).
+        eta_minutes:
+          type: integer
+          example: 14
+          description: Estimasi menit sampai tiba di halte.
+        occupancy:
+          $ref: '#/components/schemas/OccupancyInfo'
+    ArrivalsOut:
+      type: object
+      description: Daftar bus yang akan tiba di halte, terurut dari yang tercepat.
+      properties:
+        stop:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        arrivals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArrivalItem'
 paths:
   /api/health:
     get:
@@ -30,6 +247,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOut'
       tags:
       - System
       description: Dipakai untuk memeriksa apakah layanan backend Bis.In sedang hidup. Tidak perlu login atau API
@@ -43,22 +264,20 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-              - identity
-              - password
-              properties:
-                identity:
-                  type: string
-                  description: Email atau username akun operator.
-                password:
-                  type: string
-                  description: Password akun operator.
+              $ref: '#/components/schemas/LoginIn'
       responses:
         '200':
           description: Berisi token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOut'
         '400':
           description: Login gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Auth
       description: Login akun operator. Kirim identity (email atau username) dan password. Jika benar, server mengembalikan
@@ -74,31 +293,22 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-              - bus_id
-              - latitude
-              - longitude
-              properties:
-                bus_id:
-                  type: string
-                  description: ID bus yang melapor.
-                latitude:
-                  type: number
-                  description: Lintang posisi bus saat ini (derajat desimal).
-                longitude:
-                  type: number
-                  description: Bujur posisi bus saat ini (derajat desimal).
-                speed:
-                  type: number
-                  description: km/jam (opsional)
+              $ref: '#/components/schemas/LocationIn'
       responses:
         '200':
           description: Posisi tersimpan
         '400':
           description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: API key salah atau tidak ada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Tracking
       description: Memperbarui posisi sebuah bus. Dipanggil oleh perangkat GPS di bus (atau simulator) secara berkala.
@@ -119,11 +329,26 @@ paths:
         schema:
           type: string
         description: ID halte yang ingin dilihat. Ambil dari daftar halte (stops).
+        example: 9uetqngs2hzpctz
       responses:
         '200':
           description: Daftar bus terurut ETA, beserta okupansi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArrivalsOut'
         '400':
-          description: stop_id tidak ada
+          description: stop_id wajib diisi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Halte tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Tracking
   /api/bisin/events:
@@ -136,60 +361,26 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-              - event_id
-              - bus_id
-              - trip_id
-              - stop_id
-              - jenis
-              properties:
-                event_id:
-                  type: string
-                  description: ID unik kejadian dari perangkat. Kejadian dengan ID yang sama tidak dihitung dua
-                    kali.
-                bus_id:
-                  type: string
-                  description: ID bus tempat penumpang naik atau turun.
-                trip_id:
-                  type: string
-                  description: ID perjalanan (trip) yang sedang berjalan.
-                stop_id:
-                  type: string
-                  description: ID halte tempat kejadian berlangsung.
-                jenis:
-                  type: string
-                  enum:
-                  - board
-                  - alight
-                  description: '`board` = penumpang naik, `alight` = penumpang turun.'
+              $ref: '#/components/schemas/EventIn'
       responses:
         '200':
           description: Berhasil; okupansi terbaru
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  duplicate:
-                    type: boolean
-                  bus_id:
-                    type: string
-                  current:
-                    type: integer
-                  percentage:
-                    type: number
-                  category:
-                    type: string
-                    enum:
-                    - lengang
-                    - sedang
-                    - ramai
-                    - penuh
+                $ref: '#/components/schemas/EventOut'
         '400':
           description: Validasi gagal (data tidak valid, atau turun saat bus kosong)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: API key salah atau tidak ada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Occupancy
       description: 'Mencatat satu kejadian penumpang naik (`board`) atau turun (`alight`) dari bus. Setiap kejadian
@@ -251,8 +442,16 @@ paths:
           description: per_halte dan per_jam
         '401':
           description: Belum login
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: Bukan operator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Analytics
       description: 'Ringkasan analitik penumpang untuk operator: jumlah penumpang naik dan turun per halte, dan
