@@ -1,6 +1,3 @@
-        <reference path="../pb_data/types.d.ts" />
-
-
 routerAdd("GET", "/api", (e) => {
   return e.json(200, {
     service: "Bis.In API",
