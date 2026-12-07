@@ -120,6 +120,11 @@ components:
           - board
           - alight
           description: board = penumpang naik, alight = penumpang turun.
+        jumlah:
+          type: integer
+          minimum: 1
+          default: 1
+          description: Jumlah penumpang yang naik atau turun pada kejadian ini (opsional, default 1).
     EventOut:
       type: object
       description: Okupansi bus setelah kejadian dicatat.
@@ -129,6 +134,9 @@ components:
           description: true bila event_id sudah pernah dicatat (kiriman ulang).
         bus_id:
           type: string
+        jumlah:
+          type: integer
+          description: Jumlah penumpang yang dicatat.
         current:
           type: integer
           description: Jumlah penumpang di bus sekarang.
@@ -175,6 +183,14 @@ components:
           type: string
           example: '#1E88E5'
           description: Warna rute untuk tampilan peta.
+        wilayah:
+          type: string
+          enum:
+          - kota
+          - utara
+          - selatan
+          - timur
+          description: Wilayah jurusan (jenis bus).
     OccupancyInfo:
       type: object
       description: Keterisian bus saat ini.
@@ -356,6 +372,7 @@ paths:
       summary: Catat penumpang naik/turun (idempoten per event_id)
       security:
       - ApiKey: []
+      - OperatorToken: []
       requestBody:
         required: true
         content:
@@ -376,19 +393,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '401':
-          description: API key salah atau tidak ada
+          description: Tidak ada API key yang valid dan bukan login operator
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Occupancy
-      description: 'Mencatat satu kejadian penumpang naik (`board`) atau turun (`alight`) dari bus. Setiap kejadian
-        mengubah jumlah penumpang di bus, lalu server menghitung ulang persentase dan kategori okupansi (lengang,
-        sedang, ramai, atau penuh). Hasilnya terlihat di aplikasi penumpang secara realtime. Endpoint ini bersifat
-        idempoten: `event_id` yang sama dikirim dua kali hanya dihitung sekali (field `duplicate` bernilai true
-        pada kiriman ulang), jadi aman dikirim ulang bila jaringan putus. Wajib menyertakan header `X-API-Key`.
-        Permintaan `alight` ditolak (400) jika bus sudah kosong.'
+      description: 'Mencatat penumpang naik (`board`) atau turun (`alight`) dari bus. Setiap kejadian mengubah jumlah
+        penumpang, lalu server menghitung ulang persentase dan kategori okupansi (lengang, sedang, ramai, penuh),
+        yang terlihat di aplikasi secara realtime.
+
+
+        **Akses:** header `X-API-Key` (perangkat di bus atau simulator) **atau** login operator (header `Authorization`).
+        Aplikasi operator cukup memakai token login, tanpa menyimpan API key.
+
+
+        **Jumlah:** field opsional `jumlah` (default 1) mencatat beberapa penumpang sekaligus, misalnya koreksi
+        saat supir salah pencet. `alight` ditolak (400) jika jumlahnya melebihi penumpang di bus, dan semua permintaan
+        ditolak jika `jumlah` melebihi kapasitas bus.
+
+
+        **Idempoten:** `event_id` yang sama hanya dihitung sekali (`duplicate: true` pada kiriman ulang), jadi aman
+        dikirim ulang saat jaringan putus.'
   /api/collections/passenger_events/records:
     get:
       tags:
@@ -401,7 +428,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -467,7 +494,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -491,8 +518,12 @@ paths:
       responses:
         '200':
           description: Daftar record
-      description: Daftar rute bus. Data publik, tanpa login. Mendukung paginasi (`page`, `perPage`), `sort`, `filter`,
-        dan `expand` bawaan PocketBase.
+      description: 'Daftar rute (jurusan) bus. Setiap rute punya `code`, `name`, `color` (warna garis di peta),
+        dan `wilayah` (`kota`, `utara`, `selatan`, `timur`). Warna mengikuti wilayah: kota biru, utara merah, timur
+        kuning, selatan ungu.
+
+
+        Contoh: rute di Bandung Utara `?filter=(wilayah=''utara'')`. Data publik, tanpa login.'
   /api/collections/routes/records/{id}:
     get:
       tags:
@@ -509,7 +540,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -526,7 +557,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -568,7 +599,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -585,7 +616,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -627,7 +658,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -644,7 +675,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -668,8 +699,8 @@ paths:
       responses:
         '200':
           description: Daftar record
-      description: Daftar bus yang beroperasi. Data publik, tanpa login. Mendukung paginasi (`page`, `perPage`),
-        `sort`, `filter`, dan `expand` bawaan PocketBase.
+      description: 'Daftar bus beserta plat, kapasitas, dan rutenya. Untuk mengelompokkan bus per wilayah, pakai
+        filter relasi: `?filter=(route.wilayah=''utara'')&expand=route`. Data publik, tanpa login.'
   /api/collections/buses/records/{id}:
     get:
       tags:
@@ -686,7 +717,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -703,7 +734,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -745,7 +776,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -762,7 +793,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -804,7 +835,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
@@ -821,7 +852,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       - name: perPage
         in: query
         schema:
@@ -863,7 +894,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Relasi yang ikut dimuat, contoh: route_id.'
+        description: 'Relasi yang ikut dimuat, contoh: route atau bus.'
       responses:
         '200':
           description: Satu record
