@@ -36,6 +36,7 @@ routerAdd("GET", "/api/docs/", (e) => {
 })
 
 routerAdd("GET", "/api/docs/openapi.yaml", (e) => {
-  const spec = $os.readFile(`${__hooks}/openapi.yaml`)
-  return e.blob(200, "application/yaml; charset=utf-8", spec)
+  const spec = toString($os.readFile(`${__hooks}/openapi.yaml`))
+  e.response.header().set("Content-Type", "application/yaml; charset=utf-8")
+  return e.string(200, spec)
 })

@@ -1,8 +1,10 @@
 // Naik / turun penumpang (idempoten berdasarkan event_id)
 routerAdd("POST", "/api/bisin/events", (e) => {
   const key = $os.getenv("BISIN_API_KEY")
-  if (!key || e.request.header.get("X-API-Key") !== key) {
-    throw new UnauthorizedError("API key salah atau tidak ada")
+  const keyOk = !!key && e.request.header.get("X-API-Key") === key
+  const isOperator = !!e.auth && e.auth.getString("role") === "operator"
+  if (!keyOk && !isOperator) {
+    throw new UnauthorizedError("Butuh X-API-Key atau login sebagai operator")
   }
 
   const body = e.requestInfo().body
@@ -12,12 +14,16 @@ routerAdd("POST", "/api/bisin/events", (e) => {
   const tripId = String(body.trip_id || "").trim()
   const stopId = String(body.stop_id || "").trim()
   const jenis = String(body.jenis || "").trim()
+  const jumlah = body.jumlah == null || body.jumlah === "" ? 1 : Number(body.jumlah)
 
   if (!eventId || !busId || !tripId || !stopId) {
     throw new BadRequestError("event_id, bus_id, trip_id, stop_id wajib diisi")
   }
   if (jenis !== "board" && jenis !== "alight") {
     throw new BadRequestError("jenis harus 'board' atau 'alight'")
+  }
+  if (!Number.isInteger(jumlah) || jumlah < 1) {
+    throw new BadRequestError("jumlah harus bilangan bulat minimal 1")
   }
 
   const kategori = (p) => (p >= 100 ? "penuh" : p >= 70 ? "ramai" : p >= 40 ? "sedang" : "lengang")
@@ -74,6 +80,11 @@ routerAdd("POST", "/api/bisin/events", (e) => {
       throw new BadRequestError("halte tidak ditemukan")
     }
 
+    const capacity = bus.getInt("capacity")
+    if (jumlah > capacity) {
+      throw new BadRequestError("jumlah melebihi kapasitas bus (" + capacity + ")")
+    }
+
     // 3. Hitung okupansi: sekarang = sebelumnya + naik - turun
     let occ = findOcc(txApp)
     if (!occ) {
@@ -83,15 +94,17 @@ routerAdd("POST", "/api/bisin/events", (e) => {
     }
     let current = occ.getInt("current")
     if (jenis === "board") {
-      current += 1
+      current += jumlah
     } else {
       if (current <= 0) {
         throw new BadRequestError("tidak ada penumpang di bus, turun ditolak")
       }
-      current -= 1
+      if (jumlah > current) {
+        throw new BadRequestError("jumlah turun (" + jumlah + ") melebihi penumpang di bus (" + current + ")")
+      }
+      current -= jumlah
     }
 
-    const capacity = bus.getInt("capacity")
     const percentage = Math.round((current / capacity) * 1000) / 10
 
     occ.set("trip", tripId)
@@ -101,18 +114,23 @@ routerAdd("POST", "/api/bisin/events", (e) => {
     txApp.save(occ)
 
     // 4. Catat event
-    const ev = new Record(txApp.findCollectionByNameOrId("passenger_events"))
-    ev.set("event_id", eventId)
-    ev.set("bus", busId)
-    ev.set("trip", tripId)
-    ev.set("stop", stopId)
-    ev.set("jenis", jenis)
-    ev.set("waktu", new Date().toISOString())
-    txApp.save(ev)
+    const evCol = txApp.findCollectionByNameOrId("passenger_events")
+    const waktu = new Date().toISOString()
+    for (let i = 1; i <= jumlah; i++) {
+      const ev = new Record(evCol)
+      ev.set("event_id", i === 1 ? eventId : eventId + "#" + i)
+      ev.set("bus", busId)
+      ev.set("trip", tripId)
+      ev.set("stop", stopId)
+      ev.set("jenis", jenis)
+      ev.set("waktu", waktu)
+      txApp.save(ev)
+    }
 
     result = {
       duplicate: false,
       bus_id: busId,
+      jumlah: jumlah,
       current: current,
       percentage: percentage,
       category: kategori(percentage),
