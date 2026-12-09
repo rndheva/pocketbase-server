@@ -19,3 +19,8 @@ routerAdd("GET", "/api/integrasi/atraksi", (e) => {
   const lib = require(`${__hooks}/integrasi_lib.js`)
   return e.json(200, lib.atraksi(e))
 })
+
+routerAdd("GET", "/api/integrasi/berangkat-ke-halte", (e) => {
+  const lib = require(`${__hooks}/integrasi_lib.js`)
+  return e.json(200, lib.berangkatKeHalte(e))
+})

@@ -1,7 +1,19 @@
 const BUS_FACTOR = 1.2
 const MAKS_BUS_ONTIME = 5
+const ANGGARAN_ONTIME_MS = 9000
+const TIMEOUT_ONTIME_MAKS_DETIK = 8
+const TIMEOUT_ONTIME_MIN_DETIK = 2
 const MAKS_CACHE = 200
 const KUNCI_INDEKS = "integrasi:__indeks"
+const MODA = {
+  jalan: { vehicle: "walk", kmh: 4.5 },
+  motor: { vehicle: "motorcycle", kmh: 25 },
+  mobil: { vehicle: "car", kmh: 20 },
+}
+const FAKTOR_BELOK = 1.3
+const BUFFER_MENIT = 2
+const MAKS_BUS_BERANGKAT = 3
+const MAKS_RENCANA_MS = 7 * 24 * 3600 * 1000
 
 function alamat(nama, bawaan) {
   const v = $os.getenv(nama)
@@ -184,10 +196,17 @@ function etaHalte(e, stopId) {
   const target = toWib(Date.now() + 3 * 3600 * 1000)
   const statuses = []
   let putus = false
+  const mulaiOntime = Date.now()
 
   const hasil = list.map((a, i) => {
     const row = dasar(a)
     if (putus || i >= MAKS_BUS_ONTIME) return row
+    const sisaDetik = Math.floor((ANGGARAN_ONTIME_MS - (Date.now() - mulaiOntime)) / 1000)
+    if (sisaDetik < TIMEOUT_ONTIME_MIN_DETIK) {
+      putus = true
+      if (!statuses.length) statuses.push("unavailable")
+      return row
+    }
     let loc = null
     try {
       loc = e.app.findFirstRecordByFilter("bus_locations", "bus = {:b}", { b: a.bus_id })
@@ -205,7 +224,7 @@ function etaHalte(e, stopId) {
       },
       60,
       300,
-      5
+      Math.min(TIMEOUT_ONTIME_MAKS_DETIK, sisaDetik)
     )
     if (r.status === "unavailable") putus = true
     const slot = r.data ? slotTerawal(r.data) : null
@@ -347,14 +366,171 @@ function atraksi(e) {
   return { atraksi: daftar, sumber: { delight: r.status, diperbarui: r.savedAt || null }, pesan: pesan }
 }
 
+function jamMenit(ms) {
+  return toWib(ms).slice(11, 16)
+}
+
+function bacaTiba(raw) {
+  if (!raw) return null
+  const t = Date.parse(raw)
+  if (!isFinite(t)) throw new BadRequestError("tiba harus waktu ISO 8601, contoh 2026-12-09T08:00:00+07:00")
+  if (t <= Date.now()) throw new BadRequestError("tiba harus waktu yang akan datang")
+  if (t - Date.now() > MAKS_RENCANA_MS) throw new BadRequestError("tiba paling jauh 7 hari dari sekarang")
+  return t
+}
+
+function berangkatKeHalte(e) {
+  const m = mitra()
+  const q = e.request.url.query()
+  const stopId = String(q.get("stop_id") || "").trim()
+  if (!stopId) throw new BadRequestError("stop_id wajib diisi")
+  const namaModa = String(q.get("moda") || "jalan").trim().toLowerCase()
+  const moda = MODA[namaModa]
+  if (!moda) throw new BadRequestError("moda harus salah satu dari: " + Object.keys(MODA).join(", "))
+  const k = koordinat(e)
+  const tiba = bacaTiba(String(q.get("tiba") || "").trim())
+
+  const arr = ambilKedatangan(e, stopId)
+  const stopRec = e.app.findRecordById("stops", stopId)
+  const stop = {
+    id: stopRec.id,
+    name: stopRec.getString("name"),
+    latitude: stopRec.getFloat("latitude"),
+    longitude: stopRec.getFloat("longitude"),
+  }
+
+  const jarakM = Math.round(jarakKm(k.lat, k.lng, stop.latitude, stop.longitude) * 1000)
+  const menitPerkiraan = Math.max(1, Math.ceil(((jarakM / 1000) * FAKTOR_BELOK * 60) / moda.kmh))
+  const vehicle = $os.getenv("ONTIME_VEHICLE_" + namaModa.toUpperCase()) || moda.vehicle
+  const targetMs = tiba || Date.now() + 3 * 3600 * 1000
+
+  let r = { status: "tidak_dipakai", data: null }
+  if (m.ontimeKey) {
+    r = panggil(
+      "OnTime",
+      "berangkat:" + stopId + ":" + namaModa + ":" + k.lat.toFixed(3) + "," + k.lng.toFixed(3) + ":" + Math.floor(targetMs / 900000),
+      {
+        url: m.ontimeBase + "/predict",
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": m.ontimeKey },
+        body: JSON.stringify({
+          origin: [k.lat, k.lng],
+          destination: [stop.latitude, stop.longitude],
+          vehicle: vehicle,
+          targetArrival: toWib(targetMs),
+        }),
+      },
+      120,
+      600,
+      TIMEOUT_ONTIME_MAKS_DETIK
+    )
+  }
+
+  const slotAwal = r.data ? slotTerawal(r.data) : null
+  const dariOntime = !!slotAwal
+  const menit = dariOntime ? Math.max(1, Math.ceil(Number(slotAwal.durationMinutes))) : menitPerkiraan
+  const perjalanan = {
+    jarak_m: jarakM,
+    menit: menit,
+    sumber: dariOntime ? "ontime" : "perkiraan",
+    keyakinan: dariOntime ? slotAwal.confidence || null : null,
+  }
+  const sumber = { ontime: dariOntime ? r.status : r.status === "tidak_dipakai" ? "tidak_dipakai" : "unavailable" }
+  let pesan = null
+  if (!m.ontimeKey) pesan = "Layanan OnTime belum dikonfigurasi, waktu perjalanan memakai perkiraan jarak"
+  else if (!dariOntime) pesan = "OnTime sedang tidak memberi estimasi, waktu perjalanan memakai perkiraan jarak"
+
+  if (tiba) {
+    let slot = []
+    let paling = null
+    if (dariOntime) {
+      slot = r.data.slots
+        .filter((x) => x && x.departure && ada(x.durationMinutes))
+        .map((x) => ({
+          berangkat: toWib(Date.parse(x.departure)),
+          menit: Math.max(1, Math.ceil(Number(x.durationMinutes))),
+          tepat_waktu: x.meetsTarget !== false,
+          keyakinan: x.confidence || null,
+        }))
+        .sort((a, b) => Date.parse(a.berangkat) - Date.parse(b.berangkat))
+      const ls = r.data.latestSafe
+      if (ls && ls.departure) paling = Date.parse(ls.departure)
+      else {
+        const aman = slot.filter((x) => x.tepat_waktu)
+        if (aman.length) paling = Date.parse(aman[aman.length - 1].berangkat)
+      }
+    } else {
+      paling = tiba - (menitPerkiraan + BUFFER_MENIT) * 60000
+    }
+    return {
+      mode: "rencana",
+      stop: stop,
+      moda: namaModa,
+      asal: { lat: k.lat, lng: k.lng },
+      tiba: toWib(tiba),
+      perjalanan_ke_halte: perjalanan,
+      berangkat_paling_lambat: paling ? toWib(paling) : null,
+      slot: slot,
+      saran: paling
+        ? "Berangkat paling lambat " + jamMenit(paling) + " supaya tiba di " + stop.name + " jam " + jamMenit(tiba)
+        : "Tidak ada waktu berangkat yang masih sempat untuk tiba jam " + jamMenit(tiba),
+      sumber: sumber,
+      pesan: pesan,
+    }
+  }
+
+  const sekarang = Date.now()
+  const daftar = (arr && arr.arrivals ? arr.arrivals : [])
+    .map((a) => {
+      const tibaBus = sekarang + Number(a.eta_minutes) * 60000
+      const berangkat = tibaBus - (menit + BUFFER_MENIT) * 60000
+      const dalam = Math.floor((berangkat - sekarang) / 60000)
+      return {
+        bus_id: a.bus_id,
+        plate: a.plate,
+        rute: a.route,
+        okupansi: a.occupancy,
+        eta_menit: a.eta_minutes,
+        tiba_di_halte: toWib(tibaBus),
+        berangkat_paling_lambat: toWib(berangkat),
+        berangkat_dalam_menit: dalam,
+        sempat: dalam >= 0,
+      }
+    })
+    .filter((b) => b.sempat)
+    .sort((a, b) => a.eta_menit - b.eta_menit)
+    .slice(0, MAKS_BUS_BERANGKAT)
+
+  let saran = "Belum ada bus yang masih terkejar menuju halte ini"
+  if (daftar.length) {
+    const b = daftar[0]
+    saran =
+      b.berangkat_dalam_menit === 0
+        ? "Berangkat sekarang untuk naik " + b.plate
+        : "Berangkat paling lambat " + jamMenit(Date.parse(b.berangkat_paling_lambat)) + " (" + b.berangkat_dalam_menit + " menit lagi) untuk naik " + b.plate
+  }
+
+  return {
+    mode: "sekarang",
+    stop: stop,
+    moda: namaModa,
+    asal: { lat: k.lat, lng: k.lng },
+    perjalanan_ke_halte: perjalanan,
+    bus: daftar,
+    saran: saran,
+    sumber: sumber,
+    pesan: pesan,
+  }
+}
+
 function status() {
   const m = mitra()
   return {
     service: "Bis.In Integrasi",
     status: "ok",
     mitra: { ontime: !!m.ontimeKey, delight: true, delight_pakai_key: !!m.delightKey },
-    endpoint: ["/api/integrasi/eta-halte", "/api/integrasi/kondisi-sekitar", "/api/integrasi/atraksi"],
+    endpoint: ["/api/integrasi/eta-halte", "/api/integrasi/berangkat-ke-halte", "/api/integrasi/kondisi-sekitar", "/api/integrasi/atraksi"],
   }
 }
 
-module.exports = { status, etaHalte, kondisiSekitar, atraksi }
+module.exports = { status, etaHalte, berangkatKeHalte, kondisiSekitar, atraksi }
