@@ -22,7 +22,8 @@ export type BusPosition = {
   route_id: string;
   lat: number;
   lng: number;
-  heading: number; // derajat dari utara, searah jarum jam
+  plate?: string;
+  heading: number | null; // derajat dari utara; null = hitung dari arah jalur rute
   status: BusStatus;
   passengers: number;
   capacity: number;
@@ -198,7 +199,7 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 6], 'line-opacity': 0.95 } });
 
-    // Halte (hanya tampil untuk rute yang dipilih).
+    // Halte: semua halte tampil saat zoom dekat; halte rute terpilih tampil di semua zoom.
     var stopFeatures = [];
     ROUTES.forEach(function (r) {
       r.stops.forEach(function (s) {
@@ -207,16 +208,24 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       });
     });
     map.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: stopFeatures } });
+    var labelLayout = { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+      'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true };
+    var labelPaint = { 'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 1.5 };
+    map.addLayer({ id: 'stop-all', type: 'circle', source: 'stops', minzoom: 13,
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 3.5, 16, 7], 'circle-color': '#fff',
+        'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2.5 } });
+    map.addLayer({ id: 'stop-all-label', type: 'symbol', source: 'stops', minzoom: 14.5,
+      layout: labelLayout, paint: labelPaint });
     map.addLayer({ id: 'stop-circle', type: 'circle', source: 'stops',
       paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 9], 'circle-color': '#fff',
         'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } });
-    map.addLayer({ id: 'stop-label', type: 'symbol', source: 'stops', minzoom: 14,
-      layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
-        'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true },
-      paint: { 'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
-    map.on('click', 'stop-circle', function (e) {
-      var f = e.features && e.features[0];
-      if (f) send({ type: 'stop', id: f.properties.id });
+    map.addLayer({ id: 'stop-label', type: 'symbol', source: 'stops', minzoom: 13.5,
+      layout: labelLayout, paint: labelPaint });
+    ['stop-all', 'stop-circle'].forEach(function (layer) {
+      map.on('click', layer, function (e) {
+        var f = e.features && e.features[0];
+        if (f) send({ type: 'stop', id: f.properties.id });
+      });
     });
 
     // Bus saat zoom jauh: panah sewarna rute, diputar sesuai arah jalan.
@@ -242,12 +251,52 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     map.setFilter('route-line', id ? ['==', ['get', 'route_id'], id] : null);
     map.setFilter('stop-circle', ['==', ['get', 'route_id'], id || NONE]);
     map.setFilter('stop-label', ['==', ['get', 'route_id'], id || NONE]);
+    map.setFilter('stop-all', id ? ['!=', ['get', 'route_id'], id] : null);
+    map.setFilter('stop-all-label', id ? ['!=', ['get', 'route_id'], id] : null);
     var b = id && routeBounds[id] ? routeBounds[id] : allBounds;
     if (b && (animate || id)) map.fitBounds(b, { padding: PADDING, duration: animate ? 600 : 0 });
   }
 
   function updateBusVisibility() {
     document.body.classList.toggle('hide-bus', map.getZoom() < BUS_ZOOM);
+  }
+
+  // Menempelkan bus ke jalur rute + menghitung arah dari ruas jalur (bukan dari data server).
+  var LAT0 = -6.9, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
+  var ROUTE_XY = {};
+  ROUTES.forEach(function (r) {
+    var pts = r.path.map(function (p) { return [p[1] * KX, p[0] * KY]; });
+    var cum = [0];
+    for (var i = 1; i < pts.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    }
+    ROUTE_XY[r.route_id] = { pts: pts, cum: cum };
+  });
+  var lastProgress = {};
+  function snapBus(b) {
+    var R = ROUTE_XY[b.route_id];
+    if (!R || R.pts.length < 2) return { lat: b.lat, lng: b.lng, heading: b.heading || 0 };
+    var px = b.lng * KX, py = b.lat * KY, best = null;
+    for (var i = 0; i < R.pts.length - 1; i++) {
+      var ax = R.pts[i][0], ay = R.pts[i][1], dx = R.pts[i + 1][0] - ax, dy = R.pts[i + 1][1] - ay;
+      var len2 = dx * dx + dy * dy;
+      var t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+      var d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (!best || d < best.d) best = { d: d, i: i, t: t, x: ax + t * dx, y: ay + t * dy, dx: dx, dy: dy };
+    }
+    if (best.d > 150) return { lat: b.lat, lng: b.lng, heading: b.heading || 0 }; // jauh dari jalur: jangan ditempel
+    var fwd = (Math.atan2(best.dx, best.dy) * 180 / Math.PI + 360) % 360;
+    var progress = R.cum[best.i] + best.t * Math.hypot(best.dx, best.dy);
+    var heading = fwd;
+    var prev = lastProgress[b.bus_id];
+    if (prev !== undefined && Math.abs(progress - prev) > 1) {
+      if (progress < prev) heading = (fwd + 180) % 360;
+    } else if (typeof b.heading === 'number') {
+      var diff = Math.abs(((b.heading - fwd + 540) % 360) - 180);
+      if (diff > 90) heading = (fwd + 180) % 360;
+    }
+    if (prev === undefined || Math.abs(progress - prev) > 1) lastProgress[b.bus_id] = progress;
+    return { lat: best.y / KY, lng: best.x / KX, heading: heading };
   }
 
   var busMarkers = {};
@@ -258,7 +307,10 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       '<div class="occ" style="background:' + sc + '">' + b.passengers + '/' + b.capacity + '</div>';
   }
   function drawBuses() {
-    var buses = state.buses;
+    var buses = state.buses.map(function (b) {
+      var p = snapBus(b);
+      return Object.assign({}, b, { lat: p.lat, lng: p.lng, heading: p.heading });
+    });
     map.getSource('buses').setData({ type: 'FeatureCollection', features: buses.map(function (b) {
       return { type: 'Feature', properties: { heading: b.heading || 0, color: routeColor[b.route_id] || '#555' },
         geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
@@ -275,7 +327,7 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       }
       m.setLngLat([b.lng, b.lat]);
       m.getElement().innerHTML = busHtml(b);
-      m.getElement().title = b.bus_id + ' · ' + b.passengers + '/' + b.capacity + ' · ' + b.status;
+      m.getElement().title = (b.plate || b.bus_id) + ' · ' + b.passengers + '/' + b.capacity + ' · ' + b.status;
     });
     Object.keys(busMarkers).forEach(function (id) {
       if (!seen[id]) { busMarkers[id].remove(); delete busMarkers[id]; }

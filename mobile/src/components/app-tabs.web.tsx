@@ -11,6 +11,7 @@ import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
 
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
@@ -18,29 +19,30 @@ import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>Bus</TabButton>
+            <TabButton>{t('tab.home')}</TabButton>
           </TabTrigger>
           <TabTrigger name="map" href="/map" asChild>
-            <TabButton>Peta</TabButton>
+            <TabButton>{t('tab.map')}</TabButton>
           </TabTrigger>
           {user?.role === 'operator' && (
             <TabTrigger name="analytics" href="/analytics" asChild>
-              <TabButton>Analitik</TabButton>
+              <TabButton>{t('tab.analytics')}</TabButton>
             </TabTrigger>
           )}
           {user?.role === 'operator' && (
             <TabTrigger name="simulator" href="/simulator" asChild>
-              <TabButton>Simulator</TabButton>
+              <TabButton>{t('tab.simulator')}</TabButton>
             </TabTrigger>
           )}
           <TabTrigger name="account" href="/account" asChild>
-            <TabButton>Akun</TabButton>
+            <TabButton>{t('tab.account')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>

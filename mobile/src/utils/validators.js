@@ -35,3 +35,20 @@ export function validateAlighting(text, passengersOnBus) {
   }
   return '';
 }
+
+// --- Form laporan dan keluhan ---
+// Mengembalikan KUNCI terjemahan (bukan teks), supaya layar bisa menampilkannya dalam
+// bahasa yang dipilih. '' berarti isinya sudah benar.
+export const REPORT_CATEGORIES = ['bus', 'route', 'app', 'safety', 'other'];
+export const REPORT_MIN_LENGTH = 10;
+export const REPORT_MAX_LENGTH = 500;
+
+export function validateReport({ category, message }) {
+  const errors = { category: '', message: '' };
+  if (!REPORT_CATEGORIES.includes(category)) errors.category = 'report.err.category';
+  const text = (message ?? '').trim();
+  if (!text) errors.message = 'report.err.messageEmpty';
+  else if (text.length < REPORT_MIN_LENGTH) errors.message = 'report.err.messageShort';
+  else if (text.length > REPORT_MAX_LENGTH) errors.message = 'report.err.messageLong';
+  return errors;
+}
