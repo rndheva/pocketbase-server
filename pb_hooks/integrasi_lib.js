@@ -372,7 +372,7 @@ function jamMenit(ms) {
 
 function bacaTiba(raw) {
   if (!raw) return null
-  const t = Date.parse(raw)
+  const t = Date.parse(raw.replace(/ (\d{2}:?\d{2})$/, "+$1"))
   if (!isFinite(t)) throw new BadRequestError("tiba harus waktu ISO 8601, contoh 2026-12-09T08:00:00+07:00")
   if (t <= Date.now()) throw new BadRequestError("tiba harus waktu yang akan datang")
   if (t - Date.now() > MAKS_RENCANA_MS) throw new BadRequestError("tiba paling jauh 7 hari dari sekarang")
