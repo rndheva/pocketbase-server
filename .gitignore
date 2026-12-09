@@ -4,3 +4,6 @@ pb_data/
 *.db-shm
 *.db-wal
 pocketbase.exe
+node_modules/
+.dev.vars
+.wrangler/
