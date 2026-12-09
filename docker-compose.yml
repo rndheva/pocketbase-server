@@ -10,6 +10,8 @@ services:
       - ./pb_hooks:/pb/pb_hooks
     environment:
       - BISIN_API_KEY=${BISIN_API_KEY}
+      - ONTIME_KEY=${ONTIME_KEY:-}
+      - DELIGHT_KEY=${DELIGHT_KEY:-}
     mem_limit: 384m
     cpus: 0.50
 
