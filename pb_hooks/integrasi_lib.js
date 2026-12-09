@@ -336,7 +336,7 @@ function status() {
   return {
     service: "Bis.In Integrasi",
     status: "ok",
-    mitra: { ontime: !!m.ontimeKey, delight: true },
+    mitra: { ontime: !!m.ontimeKey, delight: true, delight_pakai_key: !!m.delightKey },
     endpoint: ["/api/integrasi/eta-halte", "/api/integrasi/kondisi-sekitar", "/api/integrasi/atraksi"],
   }
 }
