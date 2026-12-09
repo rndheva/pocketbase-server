@@ -1,5 +1,7 @@
 const BUS_FACTOR = 1.2
 const MAKS_BUS_ONTIME = 5
+const MAKS_CACHE = 200
+const KUNCI_INDEKS = "integrasi:__indeks"
 
 function alamat(nama, bawaan) {
   const v = $os.getenv(nama)
@@ -29,6 +31,20 @@ function angka() {
   return null
 }
 
+function simpanCache(store, kunci, nilai) {
+  let indeks = []
+  try {
+    indeks = JSON.parse(store.get(KUNCI_INDEKS) || "[]")
+  } catch (_) {}
+  indeks = indeks.filter((k) => k !== kunci)
+  indeks.push(kunci)
+  while (indeks.length > MAKS_CACHE) {
+    store.remove(indeks.shift())
+  }
+  store.set(KUNCI_INDEKS, JSON.stringify(indeks))
+  store.set(kunci, nilai)
+}
+
 function panggil(nama, cacheKey, opsi, segar, ttl, timeoutDetik) {
   const store = $app.store()
   const kunci = "integrasi:" + nama + ":" + cacheKey
@@ -54,7 +70,7 @@ function panggil(nama, cacheKey, opsi, segar, ttl, timeoutDetik) {
     })
     if (res.statusCode < 200 || res.statusCode >= 300) throw new Error("HTTP " + res.statusCode)
     console.log(JSON.stringify({ mitra: nama, url: opsi.url, status: res.statusCode, ms: Date.now() - mulai }))
-    store.set(kunci, JSON.stringify({ data: res.json, t: Date.now() }))
+    simpanCache(store, kunci, JSON.stringify({ data: res.json, t: Date.now() }))
     return { status: "ok", data: res.json }
   } catch (err) {
     console.log(JSON.stringify({ mitra: nama, url: opsi.url, error: String((err && err.message) || err), ms: Date.now() - mulai }))

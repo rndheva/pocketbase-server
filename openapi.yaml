@@ -93,6 +93,10 @@ components:
         speed:
           type: number
           description: Kecepatan dalam km/jam (opsional).
+        heading:
+          type: number
+          description: Arah hadap bus dalam derajat dari utara, 0 sampai 360 (opsional). Kalau kosong, server
+            menghitungnya dari perpindahan posisi.
     EventIn:
       type: object
       required:
@@ -343,7 +347,9 @@ paths:
         Tanpa keduanya, server mengembalikan 401. Kelompok lain dapat meminta key ke tim Bis.In.
 
 
-        Catatan: ETA dihitung dari jarak garis lurus ke halte, jadi hanya perkiraan.'
+        Catatan: ETA hanya perkiraan. Kalau arah gerak bus sudah diketahui, jarak dihitung menyusuri urutan halte
+        rute dan bus yang sudah melewati halte ini tidak ditampilkan. Kalau belum diketahui, dipakai jarak garis lurus.
+        Bus yang posisinya lebih tua dari 10 menit tidak ditampilkan.'
       parameters:
       - name: stop_id
         in: query
@@ -481,7 +487,7 @@ paths:
       - OperatorToken: []
       responses:
         '200':
-          description: per_halte dan per_jam
+          description: per_halte (urut naik terbanyak), per_rute, dan per_jam
         '401':
           description: Belum login
           content:
@@ -496,8 +502,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Analytics
-      description: 'Ringkasan analitik penumpang untuk operator: jumlah penumpang naik dan turun per halte, dan
-        jumlah per jam dalam waktu WIB. Dipakai untuk melihat halte dan jam tersibuk sebagai dasar pengaturan armada.
+      description: 'Ringkasan analitik penumpang untuk operator: jumlah penumpang naik dan turun per halte (diurutkan
+        dari naik terbanyak), per rute (beserta halte tersibuk), dan per jam dalam waktu WIB. Dipakai untuk melihat
+        halte, rute, dan jam tersibuk sebagai dasar pengaturan armada.
         Khusus operator, wajib login (header `Authorization`).'
   /api/collections/routes/records:
     get:
