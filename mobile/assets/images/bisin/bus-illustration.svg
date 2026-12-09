@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" role="img" aria-labelledby="title desc">
+<title id="title">Ilustrasi bus bis.in</title><desc id="desc">Bus kota modern berwarna charcoal, warm white, dan mustard.</desc>
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffdf8"/><stop offset="1" stop-color="#e9e3d7"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#59616a"/><stop offset="1" stop-color="#22272c"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="260" cy="264" rx="205" ry="17" fill="#2a2d32" opacity=".18" filter="url(#shadow)"/>
+<!-- rear body -->
+<path d="M70 87 Q78 58 116 51 L385 51 Q424 52 444 87 L468 202 Q471 224 448 233 L81 233 Q54 230 57 205Z" fill="url(#body)" stroke="#2a2d32" stroke-width="8" stroke-linejoin="round"/>
+<!-- upper windows -->
+<path d="M105 75 Q115 64 133 64 H376 Q401 65 414 88 L426 140 H92Z" fill="url(#glass)" stroke="#2a2d32" stroke-width="5"/>
+<path d="M194 66 V139 M294 66 V139 M388 70 L400 139" stroke="#a9a9a1" stroke-width="4" opacity=".65"/>
+<path d="M101 146 H430" stroke="#2a2d32" stroke-width="4"/>
+<!-- mustard belt -->
+<path d="M74 161 H437 L450 197 Q453 211 437 216 H71 Q66 211 68 196Z" fill="#E5A817"/>
+<path d="M81 179 H435" stroke="#F3C64E" stroke-width="5"/>
+<!-- front -->
+<path d="M397 84 Q431 86 443 113 L463 188 Q466 207 448 215 L418 216 L401 145Z" fill="#f7f4ed" stroke="#2a2d32" stroke-width="6"/>
+<path d="M407 94 Q430 96 438 116 L450 164 H418Z" fill="url(#glass)"/>
+<path d="M424 176 L458 177 L462 198 Q460 207 447 209 L421 208Z" fill="#2a2d32"/>
+<path d="M424 183 L454 184" stroke="#F3C64E" stroke-width="5"/>
+<!-- front lamp -->
+<rect x="438" y="194" width="18" height="8" rx="4" fill="#fff3c7"/>
+<rect x="402" y="205" width="38" height="5" rx="2" fill="#2a2d32"/>
+<!-- route display -->
+<rect x="411" y="101" width="27" height="10" rx="3" fill="#E5A817"/><text x="424.5" y="109" font-family="Arial,sans-serif" font-size="7" text-anchor="middle" font-weight="700" fill="#2a2d32">BANDUNG</text>
+<!-- branding -->
+<text x="250" y="195" font-family="Arial,sans-serif" font-size="23" font-weight="800" letter-spacing="-1.5" text-anchor="middle" fill="#2a2d32">bis.in</text>
+<circle cx="281" cy="179" r="4" fill="#E5A817"/>
+<!-- wheels -->
+<g><circle cx="143" cy="229" r="32" fill="#25292d"/><circle cx="143" cy="229" r="17" fill="#a7a8a2"/><circle cx="143" cy="229" r="7" fill="#f4f1ea"/>
+<circle cx="374" cy="229" r="32" fill="#25292d"/><circle cx="374" cy="229" r="17" fill="#a7a8a2"/><circle cx="374" cy="229" r="7" fill="#f4f1ea"/></g>
+<path d="M60 218 H455" stroke="#2a2d32" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -12,8 +12,9 @@ import {
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Brand } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, login } from '@/services/ApiService';
 import { validateLogin } from '@/utils/validators';
@@ -21,6 +22,7 @@ import { validateLogin } from '@/utils/validators';
 export default function LoginScreen() {
   const theme = useTheme();
   const { signIn } = useAuth();
+  const { t } = useLanguage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,7 +34,7 @@ export default function LoginScreen() {
     setServerError('');
 
     // 1. Validasi form dulu. Kalau ada yang salah, berhenti di sini.
-    const result = validateLogin({ email, password });
+    const result = validateLogin({ email, password }, t);
     setErrors(result);
     if (result.email || result.password) return;
 
@@ -44,7 +46,7 @@ export default function LoginScreen() {
       signIn(session);
     } catch (e) {
       // 3. Error handling: tampilkan pesan yang mudah dipahami.
-      setServerError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.');
+      setServerError(e instanceof ApiError ? e.message : t('login.error'));
     } finally {
       setLoading(false);
     }
@@ -68,10 +70,10 @@ export default function LoginScreen() {
           <View style={styles.card}>
             <ThemedText type="subtitle">bis.in</ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-              Masuk untuk melihat keterisian bus secara real-time.
+              {t('login.subtitle')}
             </ThemedText>
 
-            <ThemedText type="smallBold">Email</ThemedText>
+            <ThemedText type="smallBold">{t('login.email')}</ThemedText>
             <TextInput
               style={inputStyle(!!errors.email)}
               value={email}
@@ -86,13 +88,13 @@ export default function LoginScreen() {
             {!!errors.email && <ThemedText style={styles.error}>{errors.email}</ThemedText>}
 
             <ThemedText type="smallBold" style={styles.label}>
-              Kata sandi
+              {t('login.password')}
             </ThemedText>
             <TextInput
               style={inputStyle(!!errors.password)}
               value={password}
               onChangeText={setPassword}
-              placeholder="Minimal 6 karakter"
+              placeholder={t('login.passwordHint')}
               placeholderTextColor={theme.textSecondary}
               secureTextEntry
               autoCapitalize="none"
@@ -117,13 +119,9 @@ export default function LoginScreen() {
               {loading ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <ThemedText style={styles.buttonText}>Masuk</ThemedText>
+                <ThemedText style={styles.buttonText}>{t('login.submit')}</ThemedText>
               )}
             </Pressable>
-
-            <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-              Akun contoh: penumpang@bisin.id / penumpang123
-            </ThemedText>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -135,16 +133,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flexGrow: 1,
+    backgroundColor: Brand.warmWhite,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.four,
   },
-  card: { width: '100%', maxWidth: 420, gap: Spacing.two },
+  card: { width: '100%', maxWidth: 420, gap: Spacing.three, backgroundColor: '#FFFFFF', borderRadius: 26, padding: 26, borderWidth: 1, borderColor: '#E9DFC8', shadowColor: '#463711', shadowOpacity: 0.08, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
   subtitle: { marginBottom: Spacing.three },
   label: { marginTop: Spacing.two },
   input: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 14,
     paddingHorizontal: Spacing.three,
     paddingVertical: 12,
     fontSize: 16,
@@ -158,13 +157,12 @@ const styles = StyleSheet.create({
   },
   errorBoxText: { color: '#B3261E', fontSize: 14, lineHeight: 20 },
   button: {
-    backgroundColor: '#1E6FE8',
-    borderRadius: 10,
-    paddingVertical: 14,
+    backgroundColor: Brand.mustard,
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
     marginTop: Spacing.three,
   },
   buttonDim: { opacity: 0.7 },
-  buttonText: { color: '#ffffff', fontWeight: 700 },
-  hint: { textAlign: 'center', marginTop: Spacing.three },
+  buttonText: { color: Brand.charcoal, fontWeight: 800 },
 });

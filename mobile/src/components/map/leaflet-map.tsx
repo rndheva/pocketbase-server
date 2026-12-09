@@ -6,7 +6,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } from './map-html';
 
 export function LeafletMap(props: LeafletMapProps) {
-  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset } =
+  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset, places, onPlacePress } =
     props;
   // WebView<object>: tipe bawaan library (P = undefined) membuat props jadi "never"
   // di TypeScript versi baru, jadi tipe generiknya diisi manual.
@@ -34,6 +34,10 @@ export function LeafletMap(props: LeafletMapProps) {
   }, [buses, send]);
 
   useEffect(() => {
+    send({ type: 'places', places });
+  }, [places, send]);
+
+  useEffect(() => {
     if (!myLocation) return;
     const center = centerKey !== lastCenterKey.current;
     lastCenterKey.current = centerKey;
@@ -54,11 +58,12 @@ export function LeafletMap(props: LeafletMapProps) {
         loaded.current = true;
         if (selectedRouteId) send({ type: 'select', routeId: selectedRouteId });
         send({ type: 'buses', buses });
+        send({ type: 'places', places });
         if (myLocation) send({ type: 'me', position: myLocation, center: false });
       }}
       onMessage={(e: WebViewMessageEvent) => {
         const msg = parseMapMessage(e.nativeEvent.data);
-        if (msg) onStopPress(msg.id);
+        if (msg) (msg.type === 'place' ? onPlacePress : onStopPress)(msg.id);
       }}
     />
   );

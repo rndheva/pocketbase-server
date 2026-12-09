@@ -14,8 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { STATUS_COLOR, type BusStatus, type Stop } from '@/components/map/map-html';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, Brand } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
 import {
   ApiError,
@@ -62,7 +63,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
       onPress={onPress}
       style={[
         styles.chip,
-        { backgroundColor: active ? '#1E6FE8' : theme.backgroundSelected },
+        { backgroundColor: active ? Brand.mustard : theme.backgroundSelected },
       ]}>
       <ThemedText type="small" style={active ? styles.chipTextActive : undefined}>
         {label}
@@ -73,6 +74,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 
 export default function SimulatorScreen() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const theme = useTheme();
 
   const [fleet, setFleet] = useState<Bus[]>([]);
@@ -102,19 +104,19 @@ export default function SimulatorScreen() {
     let active = true;
     fetchSetup()
       .then((d) => active && applySetup(d))
-      .catch((e) => active && setLoadError(errorMessage(e, 'Gagal memuat data bus.')))
+      .catch((e) => active && setLoadError(errorMessage(e, t('sim.loadError'))))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   function retry() {
     setLoadError('');
     setLoading(true);
     fetchSetup()
       .then(applySetup)
-      .catch((e) => setLoadError(errorMessage(e, 'Gagal memuat data bus.')))
+      .catch((e) => setLoadError(errorMessage(e, t('sim.loadError'))))
       .finally(() => setLoading(false));
   }
 
@@ -135,9 +137,11 @@ export default function SimulatorScreen() {
     try {
       const res = (await postBoarding(bus.bus_id, stopId)) as DeviceReply;
       updateBus(res.bus);
-      setLastEvent(res.card ? `Kartu ${res.card} naik di ${stopName}.` : `1 penumpang naik di ${stopName}.`);
+      setLastEvent(
+        res.card ? t('sim.boardedCard', { c: res.card, s: stopName }) : t('sim.boardedOne', { s: stopName }),
+      );
     } catch (e) {
-      setActionError(errorMessage(e, 'Gagal mencatat penumpang naik.'));
+      setActionError(errorMessage(e, t('sim.boardError')));
     } finally {
       setBusy(false);
     }
@@ -147,7 +151,7 @@ export default function SimulatorScreen() {
     if (!bus) return;
     setActionError('');
     // Validasi form dulu, baru kirim.
-    const msg = validateAlighting(alightText, bus.passengers);
+    const msg = validateAlighting(alightText, bus.passengers, t);
     setFormError(msg);
     if (msg) return;
 
@@ -156,10 +160,10 @@ export default function SimulatorScreen() {
     try {
       const res = (await postAlighting(bus.bus_id, stopId, count)) as DeviceReply;
       updateBus(res.bus);
-      setLastEvent(`${count} penumpang turun di ${stopName}.`);
+      setLastEvent(t('sim.alighted', { n: count, s: stopName }));
       setAlightText('');
     } catch (e) {
-      setActionError(errorMessage(e, 'Gagal mencatat penumpang turun.'));
+      setActionError(errorMessage(e, t('sim.alightError')));
     } finally {
       setBusy(false);
     }
@@ -169,7 +173,7 @@ export default function SimulatorScreen() {
   if (user?.role !== 'operator') {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
-        <ThemedText themeColor="textSecondary">Halaman ini khusus operator.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('sim.operatorOnly')}</ThemedText>
       </ThemedView>
     );
   }
@@ -187,7 +191,7 @@ export default function SimulatorScreen() {
       <ThemedView style={[styles.flex, styles.center]}>
         <ThemedText style={styles.errorText}>{loadError}</ThemedText>
         <Pressable onPress={retry} style={styles.button}>
-          <ThemedText style={styles.buttonText}>Coba lagi</ThemedText>
+          <ThemedText style={styles.buttonText}>{t('common.retry')}</ThemedText>
         </Pressable>
       </ThemedView>
     );
@@ -196,7 +200,7 @@ export default function SimulatorScreen() {
   if (fleet.length === 0) {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
-        <ThemedText themeColor="textSecondary">Belum ada bus untuk disimulasikan.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('sim.noBus')}</ThemedText>
       </ThemedView>
     );
   }
@@ -210,15 +214,15 @@ export default function SimulatorScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <ThemedText type="subtitle">Simulator perangkat bus</ThemedText>
+            <ThemedText type="subtitle">{t('sim.title')}</ThemedText>
 
             <View style={styles.demoBanner}>
               <ThemedText style={styles.demoText}>
-                Hanya untuk demo, menggantikan tombol dan pembaca kartu di bus.
+                {t('sim.demo')}
               </ThemedText>
             </View>
 
-            <ThemedText type="smallBold">Pilih bus</ThemedText>
+            <ThemedText type="smallBold">{t('sim.pickBus')}</ThemedText>
             <View style={styles.chipRow}>
               {fleet.map((b) => (
                 <Chip
@@ -239,7 +243,7 @@ export default function SimulatorScreen() {
               ))}
             </View>
 
-            <ThemedText type="smallBold">Halte saat ini</ThemedText>
+            <ThemedText type="smallBold">{t('sim.currentStop')}</ThemedText>
             <View style={styles.chipRow}>
               {stops.map((s) => (
                 <Chip
@@ -254,7 +258,7 @@ export default function SimulatorScreen() {
             {bus && (
               <ThemedView type="backgroundElement" style={styles.card}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Okupansi {busName(bus)}
+                  {t('sim.occupancy', { b: busName(bus) })}
                 </ThemedText>
                 <ThemedText style={[styles.occupancy, { color }]}>
                   {bus.passengers}/{bus.capacity} · {bus.status}
@@ -275,12 +279,14 @@ export default function SimulatorScreen() {
               {busy ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <ThemedText style={styles.buttonText}>Tap naik</ThemedText>
+                <ThemedText style={styles.buttonText}>{t('sim.tapBoard')}</ThemedText>
               )}
             </Pressable>
 
             {/* Tombol turun: jumlah penumpang yang turun di halte ini */}
-            <ThemedText type="smallBold">Jumlah turun</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.lowKey}>
+              {t('sim.alightLabel')}
+            </ThemedText>
             <View style={styles.alightRow}>
               <TextInput
                 style={[
@@ -292,11 +298,11 @@ export default function SimulatorScreen() {
                   },
                 ]}
                 value={alightText}
-                onChangeText={(t) => {
-                  setAlightText(t);
+                onChangeText={(text) => {
+                  setAlightText(text);
                   if (formError) setFormError('');
                 }}
-                placeholder="mis. 3"
+                placeholder={t('sim.alightPlaceholder')}
                 placeholderTextColor={theme.textSecondary}
                 keyboardType="number-pad"
                 editable={!busy}
@@ -310,7 +316,7 @@ export default function SimulatorScreen() {
                   styles.alightButton,
                   (pressed || busy) && styles.dim,
                 ]}>
-                <ThemedText style={styles.buttonText}>Turun</ThemedText>
+                <ThemedText style={styles.buttonText}>{t('sim.alightButton')}</ThemedText>
               </Pressable>
             </View>
             {!!formError && <ThemedText style={styles.fieldError}>{formError}</ThemedText>}
@@ -323,7 +329,7 @@ export default function SimulatorScreen() {
 
             {!!lastEvent && !actionError && (
               <ThemedText type="small" themeColor="textSecondary">
-                Terakhir: {lastEvent}
+                {t('sim.last', { e: lastEvent })}
               </ThemedText>
             )}
           </ScrollView>
@@ -338,6 +344,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   content: {
     padding: Spacing.four,
+    paddingTop: Spacing.five,
     paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.three,
     width: '100%',
@@ -345,32 +352,33 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   demoBanner: {
-    backgroundColor: '#FFF4D6',
-    borderColor: '#E8A200',
+    backgroundColor: '#FBECC4',
+    borderColor: '#D99A12',
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 16,
     padding: Spacing.three,
   },
-  demoText: { color: '#7A5600', fontSize: 14, lineHeight: 20, fontWeight: 600 },
+  demoText: { color: '#684700', fontSize: 14, lineHeight: 20, fontWeight: 600 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: 16, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three },
-  chipTextActive: { color: '#ffffff' },
-  card: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
+  chipTextActive: { color: Brand.charcoal },
+  card: { borderRadius: 20, padding: Spacing.four, gap: Spacing.three, borderWidth: 1, borderColor: '#E9DFC8', backgroundColor: '#FFFFFF', shadowColor: '#463711', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   occupancy: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
   barTrack: { height: 10, borderRadius: 5, overflow: 'hidden' },
   barFill: { height: 10, borderRadius: 5 },
   button: {
-    backgroundColor: '#1E6FE8',
-    borderRadius: 10,
-    paddingVertical: 14,
+    backgroundColor: Brand.mustard,
+    borderRadius: 14,
+    paddingVertical: 15,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { color: '#ffffff', fontWeight: 700 },
+  buttonText: { color: Brand.charcoal, fontWeight: 700 },
   dim: { opacity: 0.7 },
   alightRow: { flexDirection: 'row', gap: Spacing.two },
-  alightButton: { backgroundColor: '#E8A200' },
+  alightButton: { backgroundColor: '#8A94A6', paddingVertical: 10 },
+  lowKey: { marginTop: Spacing.three },
   input: {
     flex: 1,
     borderWidth: 1,

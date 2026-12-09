@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } from './map-html';
 
 export function LeafletMap(props: LeafletMapProps) {
-  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset } =
+  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset, places, onPlacePress } =
     props;
   const frame = useRef<HTMLIFrameElement>(null);
   const lastCenterKey = useRef(0);
@@ -22,11 +22,11 @@ export function LeafletMap(props: LeafletMapProps) {
     function onMessage(e: MessageEvent) {
       if (e.source !== frame.current?.contentWindow) return;
       const msg = parseMapMessage(e.data);
-      if (msg) onStopPress(msg.id);
+      if (msg) (msg.type === 'place' ? onPlacePress : onStopPress)(msg.id);
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onStopPress]);
+  }, [onStopPress, onPlacePress]);
 
   useEffect(() => {
     send({ type: 'select', routeId: selectedRouteId });
@@ -35,6 +35,10 @@ export function LeafletMap(props: LeafletMapProps) {
   useEffect(() => {
     send({ type: 'buses', buses });
   }, [buses, send]);
+
+  useEffect(() => {
+    send({ type: 'places', places });
+  }, [places, send]);
 
   useEffect(() => {
     if (!myLocation) return;
@@ -52,6 +56,7 @@ export function LeafletMap(props: LeafletMapProps) {
       onLoad={() => {
         if (selectedRouteId) send({ type: 'select', routeId: selectedRouteId });
         send({ type: 'buses', buses });
+        send({ type: 'places', places });
         if (myLocation) send({ type: 'me', position: myLocation, center: false });
       }}
     />

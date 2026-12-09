@@ -7,20 +7,39 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Palet "Mustard & Charcoal": urban, tegas, anak muda (kesan city mobility).
+export const Brand = {
+  charcoal: '#24272B',
+  mustard: '#E5A817',
+  gold: '#F3C64E',
+  warmWhite: '#F7F3E9',
+  grey: '#74766F',
+  goldText: '#805707', // teks/tautan bernuansa emas yang tetap terbaca di latar terang
+} as const;
+
+// Warna rute versi desain bis.in (lebih serasi dengan palet). Rute lain memakai warna dari server.
+export const RouteColors: Record<string, string> = {
+  A: '#557B8A',
+  B: '#C65B3B',
+  C: '#D99B2B',
+  D: '#80608B',
+};
+export const routeColor = (code: string, fallback: string) => RouteColors[code] ?? fallback;
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: Brand.charcoal,
+    background: Brand.warmWhite,
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#F8E7B7',
+    textSecondary: '#5E635C',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: Brand.warmWhite,
+    background: '#1E2125',
+    backgroundElement: Brand.charcoal,
+    backgroundSelected: '#51452B',
+    textSecondary: '#B4B8B0',
   },
 } as const;
 
