@@ -45,16 +45,70 @@ describe('login mode contoh (mockServer)', () => {
 
 describe('analitik', () => {
   it('halte diurutkan dari penumpang naik terbanyak', async () => {
-    const stops = await api.getAnalyticsStops();
+    const stops = await mockServer.getAnalyticsStops();
     const naik = stops.map((s) => s.boardings);
     expect(naik).toEqual([...naik].sort((a, b) => b - a));
     expect(stops[0]).toHaveProperty('stop_id');
   });
 
   it('pola per jam berisi 24 jam (0-23)', async () => {
-    const { by_hour } = await api.getAnalyticsHourly();
+    const { by_hour } = await mockServer.getAnalyticsHourly();
     expect(by_hour).toHaveLength(24);
     expect(by_hour.map((h) => h.hour)).toEqual([...Array(24).keys()]);
+  });
+});
+
+describe('Analitik dari backend (aktif)', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+    api.setAuthToken(null);
+  });
+  const reply = (status, body) => jest.fn(async () => ({ ok: status < 400, status, json: async () => body }));
+
+  it('mengubah nama field backend, mengurutkan halte, dan melengkapi 24 jam', async () => {
+    global.fetch = reply(200, {
+      per_halte: [
+        { stop_id: 's1', nama: 'Halte A', naik: 2, turun: 5 },
+        { stop_id: 's2', nama: 'Halte B', naik: 9, turun: 1 },
+      ],
+      per_rute: [{ route_id: 'A', nama: 'Koridor A', naik: 11, turun: 6, halte_tersibuk: 'Halte B' }],
+      per_jam: [{ jam: '07:00', naik: 4, turun: 1 }, { jam: '17:00', naik: 7, turun: 3 }],
+    });
+    api.setAuthToken('tok');
+    const data = await api.getAnalytics();
+    expect(global.fetch.mock.calls[0][0]).toBe('https://bisin.stei.fun/api/bisin/analytics');
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('tok');
+    expect(data.stops.map((s) => s.name)).toEqual(['Halte B', 'Halte A']);
+    expect(data.stops[0]).toMatchObject({ stop_id: 's2', boardings: 9, alightings: 1 });
+    expect(data.corridors[0]).toEqual({
+      route_id: 'A', name: 'Koridor A', boardings: 11, alightings: 6, busiest_stop: 'Halte B',
+    });
+    expect(data.hours).toHaveLength(24);
+    expect(data.hours[7]).toEqual({ hour: 7, boardings: 4, alightings: 1 });
+    expect(data.hours[3]).toEqual({ hour: 3, boardings: 0, alightings: 0 });
+  });
+
+  it('data kosong tetap menghasilkan 24 jam kosong', async () => {
+    global.fetch = reply(200, { per_halte: [], per_rute: [], per_jam: [] });
+    const data = await api.getAnalytics();
+    expect(data.stops).toEqual([]);
+    expect(data.hours).toHaveLength(24);
+  });
+
+  it('403 (bukan operator) diterjemahkan ke pesan yang jelas', async () => {
+    global.fetch = reply(403, { message: 'Forbidden' });
+    await expect(api.getAnalytics()).rejects.toMatchObject({ status: 403 });
+    await expect(api.getAnalytics()).rejects.toThrow('khusus operator');
+  });
+});
+
+describe('Analitik mode contoh (mockServer)', () => {
+  it('getAnalytics berisi halte, koridor, dan 24 jam', async () => {
+    const d = await mockServer.getAnalytics();
+    expect(d.stops.length).toBeGreaterThan(0);
+    expect(d.corridors.length).toBeGreaterThan(0);
+    expect(d.hours).toHaveLength(24);
   });
 });
 
@@ -584,7 +638,7 @@ describe('Peta mode contoh (mockServer)', () => {
 
 describe('Beranda: atraksi', () => {
   it('atraksi contoh: bentuk sama dengan GET /places/nearby DELIGHT, terdekat dulu', async () => {
-    const places = await api.getAttractions();
+    const places = await mockServer.getAttractions();
     expect(places.length).toBeGreaterThan(0);
     for (const p of places) {
       expect(p).toEqual(
@@ -600,6 +654,100 @@ describe('Beranda: atraksi', () => {
     }
     const distances = places.map((p) => p.distance_m);
     expect(distances).toEqual([...distances].sort((a, b) => a - b));
+  });
+});
+
+describe('Atraksi dari backend (aktif)', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+  const reply = (status, body) => jest.fn(async () => ({ ok: status < 400, status, json: async () => body }));
+
+  it('memanggil /integrasi/atraksi dengan kategori dan mengubah nama field', async () => {
+    global.fetch = reply(200, {
+      atraksi: [
+        {
+          id: 'n1', nama: 'Sate Pak Ginno', kategori: 'kuliner', latitude: -6.91, longitude: 107.61,
+          jarak_dari_kamu_m: 113, halte_terdekat: { id: 'h1', name: 'Alun-alun Bandung', jarak_m: 90 },
+        },
+      ],
+      pesan: null,
+    });
+    const places = await api.getAttractions({ category: 'kuliner' });
+    const url = global.fetch.mock.calls[0][0];
+    expect(url).toContain('https://bisin.stei.fun/api/integrasi/atraksi?');
+    expect(url).toContain('category=kuliner');
+    expect(places[0]).toEqual({
+      id: 'n1', name: 'Sate Pak Ginno', category: 'kuliner', distance_m: 113,
+      lat: -6.91, lng: 107.61, nearest_stop: 'Alun-alun Bandung',
+    });
+  });
+
+  it('tanpa kategori tidak mengirim parameter category; daftar kosong aman', async () => {
+    global.fetch = reply(200, { atraksi: [], pesan: 'Tidak ada atraksi di sekitar lokasi ini' });
+    expect(await api.getAttractions()).toEqual([]);
+    expect(global.fetch.mock.calls[0][0]).not.toContain('category=');
+  });
+
+  it('error server diteruskan sebagai ApiError', async () => {
+    global.fetch = reply(500, { message: 'gagal' });
+    await expect(api.getAttractions()).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe('Peta tematik', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('kategori DELIGHT lewat backend kita', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        atraksi: [{ id: 'n1', nama: 'Museum', kategori: 'budaya', latitude: -6.9, longitude: 107.6, jarak_dari_kamu_m: 50 }],
+      }),
+    }));
+    const places = await api.getThemePlaces('budaya');
+    expect(global.fetch.mock.calls[0][0]).toContain('/integrasi/atraksi?');
+    expect(global.fetch.mock.calls[0][0]).toContain('category=budaya');
+    expect(places[0]).toMatchObject({ id: 'n1', name: 'Museum', category: 'budaya' });
+  });
+
+  it('SPBU dari OpenStreetMap (Overpass), terdekat dulu, tanpa duplikat', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        elements: [
+          { type: 'node', id: 2, lat: -6.93, lon: 107.61, tags: { name: 'SPBU Jauh' } },
+          { type: 'way', id: 3, center: { lat: -6.9216, lon: 107.6072 }, tags: { amenity: 'fuel' } },
+          { type: 'way', id: 3, center: { lat: -6.9216, lon: 107.6072 }, tags: { amenity: 'fuel' } },
+        ],
+      }),
+    }));
+    const places = await api.getThemePlaces('spbu');
+    expect(global.fetch.mock.calls[0][0]).toContain('overpass');
+    expect(places.map((p) => p.id)).toEqual(['way3', 'node2']);
+    expect(places[0].name).toBe('SPBU');
+  });
+
+  it('Overpass gagal di semua alamat -> pesan jelas', async () => {
+    global.fetch = jest.fn(async () => ({ ok: false, status: 429, json: async () => null }));
+    await expect(api.getThemePlaces('minimarket')).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('macet & banjir belum tersedia (OnTime), tanpa memanggil jaringan', async () => {
+    global.fetch = jest.fn();
+    await expect(api.getThemePlaces('traffic')).rejects.toThrow('OnTime');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('mode contoh punya titik untuk tema minimarket', async () => {
+    const places = await mockServer.getThemePlaces('minimarket');
+    expect(places.length).toBeGreaterThan(0);
   });
 });
 

@@ -4,36 +4,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, Brand } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
-import {
-  ApiError,
-  getAnalyticsCorridors,
-  getAnalyticsHourly,
-  getAnalyticsStops,
-} from '@/services/ApiService';
+import { ApiError, getAnalytics } from '@/services/ApiService';
 
 type Stop = { stop_id: string; name: string; boardings: number; alightings: number };
-type Corridor = { route_id: string; boardings: number; alightings: number; busiest_stop: string };
+type Corridor = { route_id: string; name?: string; boardings: number; alightings: number; busiest_stop: string };
 type HourRow = { hour: number; boardings: number; alightings: number };
 type Data = { stops: Stop[]; corridors: Corridor[]; hours: HourRow[] };
 
-const COLOR_BOARD = '#1E6FE8'; // naik
+const COLOR_BOARD = Brand.mustard; // naik
 const COLOR_ALIGHT = '#E8A200'; // turun
 
-// Mengambil ketiga data analitik sekaligus lewat ApiService.
-async function fetchAnalytics(): Promise<Data> {
-  const [stops, corridors, hourly] = await Promise.all([
-    getAnalyticsStops(),
-    getAnalyticsCorridors(),
-    getAnalyticsHourly(),
-  ]);
-  return { stops, corridors, hours: hourly.by_hour };
-}
-
-function errorMessage(e: unknown) {
-  return e instanceof ApiError ? e.message : 'Gagal memuat data analitik.';
+function errorMessage(e: unknown, fallback: string) {
+  return e instanceof ApiError ? e.message : fallback;
 }
 
 // Satu batang mendatar: lebar diatur dari nilai dibanding nilai maksimum.
@@ -48,12 +34,13 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 }
 
 function Legend() {
+  const { t } = useLanguage();
   return (
     <View style={styles.legend}>
       <View style={[styles.dot, { backgroundColor: COLOR_BOARD }]} />
-      <ThemedText type="small">Naik</ThemedText>
+      <ThemedText type="small">{t('analytics.board')}</ThemedText>
       <View style={[styles.dot, { backgroundColor: COLOR_ALIGHT }]} />
-      <ThemedText type="small">Turun</ThemedText>
+      <ThemedText type="small">{t('analytics.alight')}</ThemedText>
     </View>
   );
 }
@@ -68,9 +55,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function StopsSection({ stops }: { stops: Stop[] }) {
+  const { t } = useLanguage();
   const max = Math.max(...stops.map((s) => s.boardings), 0);
   return (
-    <Section title="Halte tersibuk (penumpang naik)">
+    <Section title={t('analytics.stops')}>
       {stops.map((s, i) => (
         <View key={s.stop_id} style={styles.item}>
           <View style={styles.row}>
@@ -87,22 +75,23 @@ function StopsSection({ stops }: { stops: Stop[] }) {
 }
 
 function CorridorsSection({ corridors }: { corridors: Corridor[] }) {
+  const { t } = useLanguage();
   const max = Math.max(...corridors.flatMap((c) => [c.boardings, c.alightings]), 0);
   return (
-    <Section title="Perbandingan koridor">
+    <Section title={t('analytics.routes')}>
       <Legend />
       {corridors.map((c) => (
         <View key={c.route_id} style={styles.item}>
           <View style={styles.row}>
-            <ThemedText type="smallBold">Koridor {c.route_id}</ThemedText>
+            <ThemedText type="smallBold">{c.name || t('analytics.route', { r: c.route_id })}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Tersibuk: {c.busiest_stop}
+              {t('analytics.busiest', { s: c.busiest_stop })}
             </ThemedText>
           </View>
           <Bar value={c.boardings} max={max} color={COLOR_BOARD} />
           <Bar value={c.alightings} max={max} color={COLOR_ALIGHT} />
           <ThemedText type="small" themeColor="textSecondary">
-            Naik {c.boardings} · Turun {c.alightings}
+            {t('analytics.boardAlight', { b: c.boardings, a: c.alightings })}
           </ThemedText>
         </View>
       ))}
@@ -112,12 +101,13 @@ function CorridorsSection({ corridors }: { corridors: Corridor[] }) {
 
 // Diagram batang tegak 24 jam, dibuat dari View biasa.
 function HourlySection({ hours }: { hours: HourRow[] }) {
+  const { t } = useLanguage();
   const max = Math.max(...hours.flatMap((h) => [h.boardings, h.alightings]), 0);
   const CHART_HEIGHT = 120;
   const peak = hours.reduce((a, b) => (b.boardings > a.boardings ? b : a), hours[0]);
 
   return (
-    <Section title="Pola per jam">
+    <Section title={t('analytics.hourly')}>
       <Legend />
       <View style={[styles.chart, { height: CHART_HEIGHT }]}>
         {hours.map((h) => (
@@ -150,7 +140,7 @@ function HourlySection({ hours }: { hours: HourRow[] }) {
       </View>
       {peak && peak.boardings > 0 && (
         <ThemedText type="small" themeColor="textSecondary">
-          Jam tersibuk: {String(peak.hour).padStart(2, '0')}.00 ({peak.boardings} naik)
+          {t('analytics.peak', { h: String(peak.hour).padStart(2, '0'), n: peak.boardings })}
         </ThemedText>
       )}
     </Section>
@@ -159,6 +149,7 @@ function HourlySection({ hours }: { hours: HourRow[] }) {
 
 export default function AnalyticsScreen() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -166,29 +157,29 @@ export default function AnalyticsScreen() {
   // Pemuatan pertama (state diubah di dalam .then/.catch sesuai aturan React).
   useEffect(() => {
     let active = true;
-    fetchAnalytics()
-      .then((d) => active && setData(d))
-      .catch((e) => active && setError(errorMessage(e)))
+    getAnalytics()
+      .then((d: Data) => active && setData(d))
+      .catch((e: unknown) => active && setError(errorMessage(e, t('analytics.error'))))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   const retry = useCallback(() => {
     setError('');
     setLoading(true);
-    fetchAnalytics()
-      .then(setData)
-      .catch((e) => setError(errorMessage(e)))
+    getAnalytics()
+      .then((d: Data) => setData(d))
+      .catch((e: unknown) => setError(errorMessage(e, t('analytics.error'))))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   // Tab disembunyikan untuk non-operator, tapi layar ini tetap menolak kalau dibuka lewat URL.
   if (user?.role !== 'operator') {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
-        <ThemedText themeColor="textSecondary">Halaman ini khusus operator.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('analytics.operatorOnly')}</ThemedText>
       </ThemedView>
     );
   }
@@ -206,17 +197,17 @@ export default function AnalyticsScreen() {
           <View style={styles.center}>
             <ThemedText style={styles.errorText}>{error}</ThemedText>
             <Pressable onPress={retry} style={styles.retry}>
-              <ThemedText style={styles.retryText}>Coba lagi</ThemedText>
+              <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
             </Pressable>
           </View>
         ) : isEmpty || !data ? (
           <View style={styles.center}>
-            <ThemedText themeColor="textSecondary">Belum ada data analitik.</ThemedText>
+            <ThemedText themeColor="textSecondary">{t('analytics.empty')}</ThemedText>
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content}>
-            <ThemedText type="subtitle">Analitik</ThemedText>
-            <ThemedText themeColor="textSecondary">Arus penumpang hari ini.</ThemedText>
+            <ThemedText type="subtitle">{t('analytics.title')}</ThemedText>
+            <ThemedText themeColor="textSecondary">{t('analytics.sub')}</ThemedText>
             {data.stops.length > 0 && <StopsSection stops={data.stops} />}
             {data.corridors.length > 0 && <CorridorsSection corridors={data.corridors} />}
             {data.hours.length > 0 && <HourlySection hours={data.hours} />}
@@ -232,17 +223,18 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   content: {
     padding: Spacing.four,
+    paddingTop: Spacing.five,
     paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.three,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  section: { borderRadius: 12, padding: Spacing.three, gap: Spacing.three },
+  section: { borderRadius: 20, padding: Spacing.four, gap: Spacing.three, borderWidth: 1, borderColor: '#E9DFC8', backgroundColor: '#FFFFFF', shadowColor: '#463711', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   item: { gap: Spacing.one },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
-  barTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
+  barTrack: { height: 10, borderRadius: 8, overflow: 'hidden' },
+  barFill: { height: 10, borderRadius: 8 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dot: { width: 10, height: 10, borderRadius: 5 },
   chart: { flexDirection: 'row', alignItems: 'flex-end' },
@@ -251,10 +243,10 @@ const styles = StyleSheet.create({
   hourLabel: { fontSize: 10, lineHeight: 14 },
   errorText: { color: '#B3261E', textAlign: 'center', paddingHorizontal: Spacing.four },
   retry: {
-    backgroundColor: '#1E6FE8',
+    backgroundColor: Brand.mustard,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: Spacing.five,
   },
-  retryText: { color: '#ffffff', fontWeight: 700 },
+  retryText: { color: Brand.charcoal, fontWeight: 800 },
 });

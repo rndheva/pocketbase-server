@@ -6,6 +6,8 @@
 // - USE_MOCK_BUSES = false -> Daftar Bus dari backend di BASE_URL (true = data contoh)
 // - USE_MOCK_MAP = false -> Peta, rute, posisi bus, kedatangan dari backend (true = data contoh)
 // - USE_MOCK_SIMULATOR = false -> Simulator mencatat naik/turun ke backend (true = data contoh)
+// - USE_MOCK_ANALYTICS = false -> Analitik operator dari backend (true = data contoh)
+// - USE_MOCK_ATTRACTIONS = false -> Atraksi sekitar dari backend (/integrasi/atraksi -> DELIGHT Travel)
 // - USE_MOCK = true        -> fitur lain masih dijawab mockServer.js (backend pura-pura)
 //   Jangan ubah USE_MOCK ke false dulu: alamat endpoint fitur lain belum disesuaikan.
 // File ini hanya menerjemahkan bentuk data backend ke bentuk yang dipakai layar.
@@ -22,18 +24,21 @@ export const USE_MOCK_LOGIN = false;
 export const USE_MOCK_BUSES = false;
 export const USE_MOCK_SIMULATOR = false;
 export const USE_MOCK_MAP = false;
+export const USE_MOCK_ANALYTICS = false;
+export const USE_MOCK_ATTRACTIONS = false;
 
 const BASE_URL = 'https://bisin.stei.fun/api';
 const TIMEOUT_MS = 10000;
+const SLOW_TIMEOUT_MS = 25000; // panggilan ke API kelompok lain bisa lambat saat pertama kali
 
 // Nama kategori di backend -> nama status di aplikasi. Batas persennya milik backend.
 const STATUS_FROM_CATEGORY = { lengang: 'low', sedang: 'light', ramai: 'medium', penuh: 'high' };
 
 // Pembungkus fetch untuk mode backend sungguhan.
-async function request(path, options = {}) {
+async function request(path, { timeoutMs = TIMEOUT_MS, ...options } = {}) {
   // Batalkan kalau server terlalu lama menjawab, supaya loading tidak berputar selamanya.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   let body = null;
   try {
@@ -140,15 +145,45 @@ export async function fetchBuses() {
 }
 
 // --- Analitik operator ---
-// -> [{ stop_id, name, boardings, alightings }] urut dari naik terbanyak
-export const getAnalyticsStops = () =>
-  USE_MOCK ? mock.getAnalyticsStops() : request('/analytics/stops');
-// -> [{ route_id, boardings, alightings, busiest_stop }]
-export const getAnalyticsCorridors = () =>
-  USE_MOCK ? mock.getAnalyticsCorridors() : request('/analytics/corridors');
-// -> { by_hour: [{ hour 0-23, boardings, alightings }] }
-export const getAnalyticsHourly = () =>
-  USE_MOCK ? mock.getAnalyticsHourly() : request('/analytics/hourly');
+// -> { stops: [{ stop_id, name, boardings, alightings }]   urut dari naik terbanyak
+//      corridors: [{ route_id, name, boardings, alightings, busiest_stop }]
+//      hours: [{ hour 0-23, boardings, alightings }] }   selalu 24 jam
+export const getAnalytics = () => (USE_MOCK_ANALYTICS ? mock.getAnalytics() : fetchAnalytics());
+
+// GET /bisin/analytics (khusus operator, butuh token). Nama field backend -> nama field layar.
+export async function fetchAnalytics() {
+  let res;
+  try {
+    res = await request('/bisin/analytics', {
+      headers: authToken ? { Authorization: authToken } : {},
+    });
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+      throw new ApiError('Analitik khusus operator. Masuk lagi sebagai operator.', e.status);
+    }
+    throw e;
+  }
+  const stops = (res.per_halte ?? [])
+    .map((h) => ({ stop_id: h.stop_id, name: h.nama, boardings: h.naik, alightings: h.turun }))
+    .sort((x, y) => y.boardings - x.boardings);
+  const corridors = (res.per_rute ?? []).map((r) => ({
+    route_id: r.route_id,
+    name: r.nama,
+    boardings: r.naik,
+    alightings: r.turun,
+    busiest_stop: r.halte_tersibuk ?? '-',
+  }));
+  // Backend hanya mengirim jam yang ada datanya; layar butuh 24 jam penuh.
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, boardings: 0, alightings: 0 }));
+  for (const j of res.per_jam ?? []) {
+    const hour = parseInt(String(j.jam), 10);
+    if (hour >= 0 && hour < 24) {
+      hours[hour].boardings = j.naik;
+      hours[hour].alightings = j.turun;
+    }
+  }
+  return { stops, corridors, hours };
+}
 
 // --- Peta & kedatangan ---
 // Kode rute dari server (A, B, C, D) dipakai sebagai route_id di seluruh layar peta.
@@ -199,8 +234,8 @@ export async function fetchMapRoutes() {
   });
 }
 
-// Posisi bus. routeId kosong (null) = semua rute. Server belum memberi arah (heading), jadi
-// nilainya null dan peta menentukannya sendiri dari gerak bus di sepanjang jalur.
+// Posisi bus. routeId kosong (null) = semua rute. heading dari server (derajat dari utara);
+// kalau kosong, nilainya null dan peta menghitung sendiri dari gerak bus di sepanjang jalur.
 // -> [{ bus_id, plate, route_id, lat, lng, heading, status, passengers, capacity }]
 /** @param {string | null} [routeId] */
 export const getBusPositions = (routeId = null) =>
@@ -226,7 +261,7 @@ export async function fetchBusPositions(routeId = null) {
         route_id: code,
         lat: loc.latitude,
         lng: loc.longitude,
-        heading: null,
+        heading: typeof loc.heading === 'number' ? loc.heading : null,
         status: STATUS_FROM_CATEGORY[o.category] ?? o.category,
         passengers: o.current,
         capacity: bus.capacity,
@@ -373,10 +408,105 @@ export const postAlighting = (busId, stopId, count) =>
     : fetchAlighting(busId, stopId, count);
 
 // --- Beranda ---
-// Atraksi sekitar. Sementara data contoh; versi DELIGHT Travel (GET /places/nearby, publik,
-// tanpa API key) dibuat di langkah berikutnya. Bentuk datanya sudah sama dengan DELIGHT.
-// -> [{ id, name, category, distance_m, lat, lng }]
-export const getAttractions = () => mock.getAttractions();
+// Atraksi sekitar. Backend kita meneruskan ke DELIGHT Travel (publik, tanpa kunci di aplikasi) dan
+// menyimpan hasilnya sementara, jadi panggilan pertama bisa lambat.
+// Pusat pencarian bawaan: Alun-alun Bandung. category kosong = semua kategori.
+// -> [{ id, name, category, distance_m, lat, lng, nearest_stop }] terdekat dulu
+export const DEFAULT_CENTER = { lat: -6.9215, lng: 107.6071 };
+/** @param {{ lat?: number, lng?: number, category?: string | null }} [opts] */
+export const getAttractions = (opts = {}) =>
+  USE_MOCK_ATTRACTIONS ? mock.getAttractions(opts.category) : fetchAttractions(opts);
+
+export async function fetchAttractions({ lat, lng, category } = {}) {
+  const center = { lat: lat ?? DEFAULT_CENTER.lat, lng: lng ?? DEFAULT_CENTER.lng };
+  let query = `lat=${center.lat}&lng=${center.lng}&radius=3000`;
+  if (category) query += `&category=${id(category)}`;
+  const res = await request(`/integrasi/atraksi?${query}`, { timeoutMs: SLOW_TIMEOUT_MS });
+  return (res.atraksi ?? []).map((p) => ({
+    id: String(p.id),
+    name: p.nama,
+    category: p.kategori ?? 'lainnya',
+    distance_m: p.jarak_dari_kamu_m,
+    lat: p.latitude,
+    lng: p.longitude,
+    nearest_stop: p.halte_terdekat?.name ?? null,
+  }));
+}
+
+// --- Peta tematik ---
+// budaya/alam/kuliner/hiburan/belanja -> atraksi DELIGHT lewat backend kita.
+// minimarket (Alfamart & Indomaret) dan spbu -> OpenStreetMap lewat Overpass API (publik, tanpa kunci).
+// traffic (macet & banjir) -> OnTime, belum tersedia (kunci API OnTime belum ada di backend).
+// -> [{ id, name, category, lat, lng, distance_m }]
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+const OVERPASS_FILTERS = {
+  minimarket: ['["brand"~"Alfamart|Indomaret"]', '["name"~"Alfamart|Indomaret"]'],
+  spbu: ['["amenity"="fuel"]'],
+};
+
+/** @param {string} theme @param {{ lat?: number, lng?: number }} [center] */
+export const getThemePlaces = (theme, center = {}) =>
+  USE_MOCK_ATTRACTIONS ? mock.getThemePlaces(theme) : fetchThemePlaces(theme, center);
+
+export async function fetchThemePlaces(theme, center = {}) {
+  if (theme === 'traffic') {
+    throw new ApiError('Data macet & banjir belum tersedia (menunggu API OnTime).', 503);
+  }
+  const lat = center.lat ?? DEFAULT_CENTER.lat;
+  const lng = center.lng ?? DEFAULT_CENTER.lng;
+  if (!OVERPASS_FILTERS[theme]) {
+    return (await fetchAttractions({ lat, lng, category: theme })).map((p) => ({ ...p }));
+  }
+  const around = `(around:3000,${lat},${lng})`;
+  const query = `[out:json][timeout:15];(${OVERPASS_FILTERS[theme].map((f) => `nwr${around}${f};`).join('')});out center 60;`;
+  let data = null;
+  for (const url of OVERPASS_URLS) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch(url, {
+        method: 'POST',
+        body: `data=${encodeURIComponent(query)}`,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timer));
+      const body = res.ok ? await res.json().catch(() => null) : null;
+      if (body && Array.isArray(body.elements)) {
+        data = body;
+        break;
+      }
+    } catch {
+      // coba alamat berikutnya
+    }
+  }
+  if (!data) throw new ApiError('Data OpenStreetMap belum bisa dimuat. Coba lagi nanti.', 503);
+  const rad = (d) => (d * Math.PI) / 180;
+  const meters = (aLat, aLng, bLat, bLng) =>
+    6371000 * 2 * Math.asin(Math.sqrt(Math.sin(rad(bLat - aLat) / 2) ** 2 +
+      Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2));
+  const seen = new Set();
+  return data.elements
+    .map((el) => {
+      const pLat = el.lat ?? el.center?.lat;
+      const pLng = el.lon ?? el.center?.lon;
+      if (typeof pLat !== 'number' || typeof pLng !== 'number') return null;
+      const tags = el.tags ?? {};
+      const fallback = theme === 'spbu' ? 'SPBU' : 'Minimarket';
+      return {
+        id: `${el.type}${el.id}`,
+        name: tags.name || tags.brand || fallback,
+        category: theme,
+        lat: pLat,
+        lng: pLng,
+        distance_m: Math.round(meters(lat, lng, pLat, pLng)),
+      };
+    })
+    .filter((p) => p && !seen.has(p.id) && seen.add(p.id))
+    .sort((a, b) => a.distance_m - b.distance_m);
+}
 
 // --- Laporan dan keluhan (menu Akun) ---
 // Backend belum punya endpoint untuk ini, jadi sementara hanya data contoh.
@@ -386,9 +516,7 @@ export const postReport = (data) => mock.postReport(data);
 const ApiService = {
   login,
   getBuses,
-  getAnalyticsStops,
-  getAnalyticsCorridors,
-  getAnalyticsHourly,
+  getAnalytics,
   getRoutes,
   getMapRoutes,
   getBusPositions,
@@ -396,6 +524,7 @@ const ApiService = {
   getFleet,
   getDeviceSetup,
   getAttractions,
+  getThemePlaces,
   postReport,
   setAuthToken,
   postBoarding,

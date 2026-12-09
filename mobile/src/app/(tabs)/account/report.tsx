@@ -12,7 +12,7 @@ import {
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, Brand } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { StringKey } from '@/i18n/strings';
@@ -92,7 +92,7 @@ export default function ReportScreen() {
                     if (errors.category) setErrors((e) => ({ ...e, category: '' }));
                   }}
                   accessibilityState={{ selected: active }}
-                  style={[styles.chip, { backgroundColor: active ? '#1E6FE8' : theme.backgroundSelected }]}>
+                  style={[styles.chip, { backgroundColor: active ? Brand.mustard : theme.backgroundSelected }]}>
                   <ThemedText type="small" style={active ? styles.chipTextActive : undefined}>
                     {t(`report.cat.${c}` as StringKey)}
                   </ThemedText>
@@ -162,7 +162,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     padding: Spacing.four,
-    gap: Spacing.two,
+    paddingBottom: BottomTabInset + Spacing.four,
+    gap: Spacing.three,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
@@ -171,11 +172,11 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
-  chipTextActive: { color: '#ffffff', fontWeight: 700 },
+  chipTextActive: { color: Brand.charcoal, fontWeight: 700 },
   input: {
     minHeight: 140,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 14,
     padding: Spacing.three,
     fontSize: 16,
   },
@@ -184,13 +185,13 @@ const styles = StyleSheet.create({
   errorBox: { backgroundColor: '#FDECEA', borderRadius: 10, padding: Spacing.three },
   errorBoxText: { color: '#B3261E' },
   button: {
-    backgroundColor: '#1E6FE8',
+    backgroundColor: Brand.mustard,
     borderRadius: 10,
     paddingVertical: 14,
     paddingHorizontal: Spacing.five,
     alignItems: 'center',
     marginTop: Spacing.two,
   },
-  buttonText: { color: '#ffffff', fontWeight: 700 },
+  buttonText: { color: Brand.charcoal, fontWeight: 700 },
   dim: { opacity: 0.6 },
 });

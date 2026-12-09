@@ -101,6 +101,16 @@ export async function getAnalyticsHourly() {
   return MOCK_ANALYTICS_HOURLY;
 }
 
+// Ketiganya sekaligus, bentuknya sama dengan mode backend.
+export async function getAnalytics() {
+  const [stops, corridors, hourly] = await Promise.all([
+    getAnalyticsStops(),
+    getAnalyticsCorridors(),
+    getAnalyticsHourly(),
+  ]);
+  return { stops, corridors, hours: hourly.by_hour };
+}
+
 // ---------------------------------------------------------------------------
 // Simulasi posisi bus (di sistem nyata: dari GPS perangkat bus)
 // ---------------------------------------------------------------------------
@@ -256,9 +266,28 @@ const MOCK_ATTRACTIONS = [
   { id: 'a6', name: 'Trans Studio Bandung', category: 'hiburan', distance_m: 3100, lat: -6.9255, lng: 107.6366 },
 ];
 
-export async function getAttractions() {
+/** @param {string | null} [category] */
+export async function getAttractions(category = null) {
   await wait(500);
-  return MOCK_ATTRACTIONS.map((a) => ({ ...a }));
+  return MOCK_ATTRACTIONS.filter((a) => !category || a.category === category).map((a) => ({
+    ...a,
+    nearest_stop: null,
+  }));
+}
+
+// Titik peta tematik contoh (semua tema).
+const MOCK_SERVICE_PLACES = [
+  { id: 'm1', name: 'Alfamart Braga', category: 'minimarket', distance_m: 300, lat: -6.9172, lng: 107.6091 },
+  { id: 'm2', name: 'Indomaret Asia Afrika', category: 'minimarket', distance_m: 520, lat: -6.9213, lng: 107.6093 },
+  { id: 'g1', name: 'SPBU Pertamina Merdeka', category: 'spbu', distance_m: 900, lat: -6.9139, lng: 107.6107 },
+];
+
+/** @param {string} theme */
+export async function getThemePlaces(theme) {
+  await wait(400);
+  if (theme === 'traffic') throw new ApiError('Data macet & banjir belum tersedia.', 503);
+  const pool = [...MOCK_ATTRACTIONS, ...MOCK_SERVICE_PLACES];
+  return pool.filter((p) => p.category === theme).map((p) => ({ ...p }));
 }
 
 // Laporan dan keluhan dari menu Akun. Backend belum punya endpoint-nya, jadi hanya disimpan di

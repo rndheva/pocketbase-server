@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { LegalSection } from '@/i18n/legal';
 
 // Layar teks panjang (kebijakan privasi, syarat, tentang): daftar bagian berjudul.
@@ -29,10 +29,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     padding: Spacing.four,
+    paddingTop: Spacing.five,
+    paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.four,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  section: { gap: Spacing.one },
+  section: { gap: Spacing.two, backgroundColor: '#FFFFFF', borderRadius: 16, padding: Spacing.three, borderWidth: 1, borderColor: '#EEEAE1' },
 });

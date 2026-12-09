@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LanguageToggle } from '@/components/language-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, Brand } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -133,39 +133,41 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
     padding: Spacing.four,
+    paddingTop: Spacing.five,
     paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.three,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  profile: { borderRadius: 12, padding: Spacing.three, gap: Spacing.one, alignItems: 'center' },
+  profile: { borderRadius: 22, padding: Spacing.four, gap: Spacing.two, alignItems: 'center', borderWidth: 1, borderColor: '#E9DFC8', backgroundColor: '#FFFFFF', shadowColor: '#463711', shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, marginBottom: Spacing.two },
   avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 36, lineHeight: 44, fontWeight: 700 },
   name: { fontSize: 18, lineHeight: 24 },
   photoActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
   smallButton: {
-    backgroundColor: '#1E6FE8',
+    backgroundColor: Brand.mustard,
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: Spacing.three,
   },
-  smallButtonText: { color: '#ffffff' },
+  smallButtonText: { color: Brand.charcoal },
   center: { textAlign: 'center' },
   errorText: { color: '#B3261E', textAlign: 'center' },
   languageRow: {
-    borderRadius: 12,
+    borderRadius: 18,
     padding: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
   },
-  menu: { borderRadius: 12, overflow: 'hidden' },
+  menu: { borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#E9DFC8', backgroundColor: '#FFFFFF', shadowColor: '#463711', shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.three,
+    padding: Spacing.four,
+    minHeight: 60,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   logout: {

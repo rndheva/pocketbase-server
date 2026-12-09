@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LeafletMap } from '@/components/map/leaflet-map';
@@ -11,19 +11,27 @@ import {
   type BusStatus,
   type LatLng,
   type MapRoute,
+  type Place,
   type Stop,
 } from '@/components/map/map-html';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, Brand, Spacing, routeColor } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
-import { ApiError, getArrivals, getBusPositions, getMapRoutes } from '@/services/ApiService';
+import {
+  ApiError,
+  getArrivals,
+  getBusPositions,
+  getMapRoutes,
+  getThemePlaces,
+} from '@/services/ApiService';
 
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
 const POLL_MS = 5000; // posisi bus diperbarui tiap 5 detik
 const BAR_HEIGHT = 52; // tinggi bilah atas
-const BLUE = '#1A73E8';
-const GREEN = '#0F7B3F';
+const BLUE = Brand.mustard;
+const GREEN = Brand.charcoal;
 
 type MapRouteInfo = MapRoute & Route;
 type Route = { route_id: string; name: string; color: string; destination: string };
@@ -94,9 +102,13 @@ function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
 }
 
 export default function MapScreen() {
-  const theme = useTheme();
-  const { t } = useLanguage();
-  const { route: routeParam, ts } = useLocalSearchParams<{ route?: string; ts?: string }>();
+  const colors = useTheme();
+  const { t, tOr } = useLanguage();
+  const { route: routeParam, theme: themeParam, ts } = useLocalSearchParams<{
+    route?: string;
+    theme?: string;
+    ts?: string;
+  }>();
   const insets = useSafeAreaInsets();
   // Tinggi area bawah yang tertutup tab bar (termasuk area aman iPhone).
   const bottomUi = insets.bottom + BottomTabInset;
@@ -126,13 +138,22 @@ export default function MapScreen() {
   const [arrError, setArrError] = useState('');
 
   const routes = mapRoutes;
+  // Peta tematik: tema terpilih, titiknya, dan titik yang sedang diketuk.
+  const [theme, setTheme] = useState<string | null>(null);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [loadedTheme, setLoadedTheme] = useState<string | null>(null); // tema yang datanya sudah selesai dimuat
+  const [themeError, setThemeError] = useState('');
+  const [placeSel, setPlaceSel] = useState<Place | null>(null);
+  const themeLoading = theme !== null && loadedTheme !== theme;
+
   const selectedRoute = routes.find((r) => r.route_id === selected);
 
   // 1. Semua rute + halte + jalur sekaligus (satu panggilan).
   const loadRoutes = useCallback(() => {
     return getMapRoutes()
       .then((list: MapRouteInfo[]) => {
-        setMapRoutes(list);
+        // Warna rute mengikuti palet desain bis.in (rute baru tetap memakai warna server).
+        setMapRoutes(list.map((r) => ({ ...r, color: routeColor(r.route_id, r.color) })));
         setLoadError('');
       })
       .catch((e: unknown) => setLoadError(errorMessage(e, t('map.routeError'))))
@@ -155,6 +176,14 @@ export default function MapScreen() {
   // 'ts' berubah tiap ketukan, jadi ketukan berulang pada rute yang sama tetap diproses.
   const requestKey = routeParam ? `${routeParam}|${ts ?? ''}` : '';
   const [appliedKey, setAppliedKey] = useState('');
+  const themeKey = themeParam ? `${themeParam}|${ts ?? ''}` : '';
+  const [appliedThemeKey, setAppliedThemeKey] = useState('');
+  if (themeKey && themeKey !== appliedThemeKey) {
+    setAppliedThemeKey(themeKey);
+    setTheme(themeParam ?? null);
+    setPlaceSel(null);
+    setThemeError('');
+  }
   if (requestKey && requestKey !== appliedKey && mapRoutes.length > 0) {
     setAppliedKey(requestKey);
     if (mapRoutes.some((r) => r.route_id === routeParam)) {
@@ -163,6 +192,47 @@ export default function MapScreen() {
       setSelected(routeParam ?? null);
     }
   }
+
+  // Memuat titik untuk tema terpilih (setState hanya di dalam then/catch).
+  useEffect(() => {
+    if (!theme) return;
+    let active = true;
+    getThemePlaces(theme, myLocation ?? {})
+      .then((list: Place[]) => {
+        if (!active) return;
+        setPlaces(list);
+        setThemeError('');
+        setLoadedTheme(theme);
+      })
+      .catch((e: unknown) => {
+        if (!active) return;
+        setPlaces([]);
+        setThemeError(errorMessage(e, t('map.themeError')));
+        setLoadedTheme(theme);
+      });
+    return () => {
+      active = false;
+    };
+    // pusat pencarian = lokasi saat tema dipilih, tidak dimuat ulang tiap lokasi bergeser
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme]);
+
+  function chooseTheme(c: string | null) {
+    setPickerOpen(false);
+    setPlaceSel(null);
+    setThemeError('');
+    setTheme(c === theme ? null : c);
+  }
+
+  const handlePlacePress = useCallback(
+    (placeId: string) => {
+      const found = places.find((p) => p.id === placeId);
+      if (!found) return;
+      setStop(null);
+      setPlaceSel(found);
+    },
+    [places],
+  );
 
   // 2. Polling posisi bus tiap 5 detik (rute terpilih, atau semua rute).
   useEffect(() => {
@@ -291,7 +361,12 @@ export default function MapScreen() {
     );
   }
 
-  const notice = busError || locError || (buses.length === 0 ? (selected ? t('map.noBusRoute') : t('map.noBusAny')) : '');
+  const shownPlaces = theme && loadedTheme === theme ? places : [];
+  const notice =
+    themeError ||
+    (theme && !themeLoading && shownPlaces.length === 0 ? t('map.noPlaces') : '') ||
+    busError ||
+    locError || (buses.length === 0 ? (selected ? t('map.noBusRoute') : t('map.noBusAny')) : '');
 
   return (
     <ThemedView style={styles.flex}>
@@ -303,6 +378,8 @@ export default function MapScreen() {
           myLocation={myLocation}
           centerKey={centerKey}
           onStopPress={handleStopPress}
+          places={shownPlaces}
+          onPlacePress={handlePlacePress}
           topInset={belowBar}
           bottomInset={bottomUi}
         />
@@ -366,9 +443,32 @@ export default function MapScreen() {
           </View>
         )}
 
+        {/* Pilihan tema (peta tematik) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.themeBar, { top: belowBar - Spacing.one }]}
+          contentContainerStyle={styles.themeRow}>
+          {THEMES.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => chooseTheme(c)}
+              style={[styles.themeChip, c === theme && styles.themeChipActive]}>
+              <ThemedText style={[styles.themeChipText, c === theme && styles.themeChipTextActive]}>
+                {t(`category.${c}` as 'category.budaya')}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {themeLoading && (
+          <View style={[styles.banner, styles.loadingBanner, { top: belowBar + 44 }]} pointerEvents="none">
+            <ThemedText style={styles.loadingText}>{t('map.themeLoading')}</ThemedText>
+          </View>
+        )}
+
         {/* Pesan kecil di bawah bilah atas (tidak menutup peta) */}
-        {!pickerOpen && !!notice && (
-          <View style={[styles.banner, { top: belowBar }]} pointerEvents="none">
+        {!pickerOpen && !!notice && !themeLoading && (
+          <View style={[styles.banner, { top: belowBar + 44 }]} pointerEvents="none">
             <ThemedText style={styles.bannerText}>{notice}</ThemedText>
           </View>
         )}
@@ -381,10 +481,32 @@ export default function MapScreen() {
           </View>
         )}
 
+        {/* Kartu tempat (peta tematik) */}
+        {placeSel && !stop && (
+          <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
+            <View style={styles.sheetHeader}>
+              <View style={styles.flex}>
+                <ThemedText type="smallBold">{placeSel.name}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {tOr(`category.${placeSel.category}`, placeSel.category)}
+                  {placeSel.distance_m != null
+                    ? ` · ${t('map.placeAway', { d: placeSel.distance_m < 1000 ? `${placeSel.distance_m} m` : `${(placeSel.distance_m / 1000).toFixed(1)} km` })}`
+                    : ''}
+                </ThemedText>
+              </View>
+              <Pressable onPress={() => setPlaceSel(null)} hitSlop={12}>
+                <ThemedText type="smallBold" style={styles.close}>
+                  {t('map.close')}
+                </ThemedText>
+              </Pressable>
+            </View>
+          </ThemedView>
+        )}
+
         {/* Bottom sheet "Bus arrival" */}
         {stop && (
           <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
-            <View style={[styles.grabber, { backgroundColor: theme.backgroundSelected }]} />
+            <View style={[styles.grabber, { backgroundColor: colors.backgroundSelected }]} />
             <View style={styles.sheetHeader}>
               <View style={styles.flex}>
                 <ThemedText type="smallBold">{t('map.arrival')}</ThemedText>
@@ -411,7 +533,7 @@ export default function MapScreen() {
                   <ArrivalRow item={item} route={routes.find((r) => r.route_id === item.route_id)} />
                 )}
                 ItemSeparatorComponent={() => (
-                  <View style={[styles.separator, { backgroundColor: theme.backgroundSelected }]} />
+                  <View style={[styles.separator, { backgroundColor: colors.backgroundSelected }]} />
                 )}
                 ListEmptyComponent={
                   <ThemedText themeColor="textSecondary" style={styles.sheetState}>
@@ -445,7 +567,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: Spacing.five,
   },
-  retryText: { color: '#ffffff', fontWeight: 700 },
+  retryText: { color: Brand.charcoal, fontWeight: 700 },
 
   // Bilah atas (kartu putih tetap putih walau mode gelap, seperti MitraDarat)
   topBar: {
@@ -456,7 +578,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  card: { backgroundColor: '#ffffff', borderRadius: 8, ...shadow },
+  card: { backgroundColor: '#ffffff', borderRadius: 16, borderWidth: 1, borderColor: '#EEEAE1', ...shadow },
   selector: {
     flex: 1,
     flexDirection: 'row',
@@ -510,12 +632,26 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
   },
-  dropdownActive: { backgroundColor: '#EEF3FD' },
+  dropdownActive: { backgroundColor: '#FBECC4' },
   dropdownText: { color: '#202124', fontSize: 15, fontWeight: 600 },
   dropdownSub: { color: '#5F6368', fontSize: 13, lineHeight: 18 },
   allSwatch: { width: 32, gap: 3 },
   swatchLine: { height: 4, borderRadius: 2 },
 
+  themeBar: { position: 'absolute', left: 0, right: 0, height: 44 },
+  themeRow: { paddingHorizontal: Spacing.three, gap: Spacing.two, alignItems: 'center' },
+  themeChip: {
+    backgroundColor: '#ffffff',
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    ...shadow,
+  },
+  themeChipActive: { backgroundColor: Brand.mustard, borderWidth: 1, borderColor: '#D69A13' },
+  themeChipText: { color: Brand.charcoal, fontSize: 13, lineHeight: 18, fontWeight: 600 },
+  themeChipTextActive: { color: Brand.charcoal, fontWeight: 800 },
+  loadingBanner: { backgroundColor: '#FBECC4' },
+  loadingText: { color: Brand.charcoal, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   banner: {
     position: 'absolute',
     left: Spacing.three,
@@ -540,16 +676,17 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    maxHeight: '60%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    maxHeight: '66%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingTop: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.two,
     ...shadow,
   },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: Spacing.two },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two },
-  close: { color: BLUE },
+  close: { color: Brand.grey },
   sheetState: { marginVertical: Spacing.four, textAlign: 'center' },
   arrivalRow: {
     flexDirection: 'row',

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 180">
+<ellipse cx="240" cy="158" rx="205" ry="10" fill="#2a2d32" opacity=".13"/>
+<path d="M28 48 Q35 28 63 26 H407 Q432 28 444 53 L458 126 Q460 143 442 147 H35 Q17 143 20 126Z" fill="#f4f1ea" stroke="#2a2d32" stroke-width="7"/>
+<path d="M55 42 H401 Q420 43 428 64 L435 93 H43Z" fill="#30363c" stroke="#2a2d32" stroke-width="4"/>
+<path d="M145 43 V93 M245 43 V93 M345 43 V93" stroke="#a9aaa4" stroke-width="4"/>
+<path d="M27 103 H443 L450 128 Q452 139 437 140 H30 Q20 136 22 124Z" fill="#E5A817"/>
+<text x="240" y="129" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="18" fill="#2a2d32">bis.in</text>
+<circle cx="110" cy="145" r="24" fill="#25292d"/><circle cx="110" cy="145" r="11" fill="#a9aaa4"/>
+<circle cx="375" cy="145" r="24" fill="#25292d"/><circle cx="375" cy="145" r="11" fill="#a9aaa4"/>
+</svg>

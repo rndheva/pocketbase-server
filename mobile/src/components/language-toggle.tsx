@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Brand } from '@/constants/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
 import type { Lang } from '@/i18n/strings';
@@ -39,6 +40,6 @@ export function LanguageToggle() {
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', borderRadius: 999, padding: 3 },
   option: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 999 },
-  optionActive: { backgroundColor: '#1E6FE8' },
-  textActive: { color: '#ffffff' },
+  optionActive: { backgroundColor: Brand.mustard },
+  textActive: { color: Brand.charcoal },
 });

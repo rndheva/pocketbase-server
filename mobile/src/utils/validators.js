@@ -1,37 +1,41 @@
+import { translate } from '../i18n/strings';
+
 // Fungsi validasi form. Dipisah dari layar supaya mudah dites dengan Jest nanti.
 // Setiap fungsi mengembalikan pesan error (string), atau '' kalau isinya sudah benar.
+// Parameter terakhir 't' (opsional) = fungsi terjemah dari useLanguage(); bawaannya bahasa Indonesia.
+const defaultT = (key, params) => translate('id', key, params);
 
-export function validateEmail(email) {
+export function validateEmail(email, t = defaultT) {
   const value = (email ?? '').trim();
-  if (!value) return 'Email wajib diisi.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Format email tidak valid.';
+  if (!value) return t('val.emailRequired');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return t('val.emailInvalid');
   return '';
 }
 
-export function validatePassword(password) {
-  if (!password) return 'Kata sandi wajib diisi.';
-  if (password.length < 6) return 'Kata sandi minimal 6 karakter.';
+export function validatePassword(password, t = defaultT) {
+  if (!password) return t('val.passRequired');
+  if (password.length < 6) return t('val.passShort');
   return '';
 }
 
 // Memeriksa seluruh form login. Hasilnya { email, password } berisi pesan error masing-masing.
-export function validateLogin({ email, password }) {
+export function validateLogin({ email, password }, t = defaultT) {
   return {
-    email: validateEmail(email),
-    password: validatePassword(password),
+    email: validateEmail(email, t),
+    password: validatePassword(password, t),
   };
 }
 
 // Form "jumlah turun" di simulator perangkat bus.
 // Harus bilangan bulat >= 1 dan tidak boleh melebihi penumpang yang ada di bus.
-export function validateAlighting(text, passengersOnBus) {
+export function validateAlighting(text, passengersOnBus, t = defaultT) {
   const value = (text ?? '').trim();
-  if (!value) return 'Jumlah turun wajib diisi.';
-  if (!/^\d+$/.test(value)) return 'Jumlah turun harus bilangan bulat (tanpa koma/minus).';
+  if (!value) return t('val.alightRequired');
+  if (!/^\d+$/.test(value)) return t('val.alightInt');
   const count = Number(value);
-  if (count < 1) return 'Jumlah turun minimal 1.';
+  if (count < 1) return t('val.alightMin');
   if (count > passengersOnBus) {
-    return `Tidak boleh melebihi penumpang di bus (${passengersOnBus} orang).`;
+    return t('val.alightMax', { n: passengersOnBus });
   }
   return '';
 }
