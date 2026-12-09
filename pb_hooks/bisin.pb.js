@@ -185,8 +185,20 @@ routerAdd("POST", "/api/bisin/location", (e) => {
   return e.json(200, { ok: true })
 })
 
-// Perkiraan kedatangan bus di sebuah halte (publik, hanya baca)
+// Perkiraan kedatangan bus di sebuah halte (butuh login atau key kelompok)
 routerAdd("GET", "/api/bisin/arrivals", (e) => {
+  const kunci = e.request.header.get("X-API-Key")
+  let mitraOk = false
+  if (kunci) {
+    try {
+      e.app.findFirstRecordByFilter("api_keys", "key = {:k} && aktif = true", { k: kunci })
+      mitraOk = true
+    } catch (_) {}
+  }
+  if (!e.auth && !mitraOk) {
+    throw new UnauthorizedError("Butuh login (token) atau X-API-Key kelompok yang aktif")
+  }
+
   const stopId = String(e.request.url.query().get("stop_id") || "").trim()
   if (!stopId) throw new BadRequestError("stop_id wajib diisi")
 

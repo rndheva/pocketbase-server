@@ -1,0 +1,8 @@
+name = "bisin-integrasi"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+BISIN_BASE = "https://bisin.stei.fun"
+ONTIME_BASE = "https://duotrio.stei.fun/api"
+DELIGHT_BASE = "https://sabeb.stei.fun/api"

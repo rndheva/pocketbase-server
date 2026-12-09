@@ -2,27 +2,28 @@ openapi: 3.0.3
 info:
   title: Bis.In API
   version: 1.0.0
-  description: 'Layanan pelacakan bus, okupansi, dan analitik penumpang Bis.In (Bandung). Data bersifat simulasi.
-    Endpoint tulis memerlukan header X-API-Key. Endpoint analitik dan riwayat event memerlukan login operator (Bearer
-    token).
-
-    '
+  description: Layanan pelacakan bus, okupansi, dan analitik penumpang Bis.In (Bandung). Data bersifat simulasi.
+    Data referensi (halte, rute, bus) publik. Kedatangan bus memerlukan login atau X-API-Key kelompok mitra. Pencatatan
+    penumpang dan posisi bus memerlukan key perangkat. Analitik dan riwayat event memerlukan login operator.
 servers:
 - url: https://bisin.stei.fun
   description: Publik via Cloudflare Tunnel
-- url: http://192.168.1.61
-  description: STB (jaringan lokal)
+- url: http://127.0.0.1:8090
+  description: Lokal (pengembangan)
 components:
   securitySchemes:
     ApiKey:
       type: apiKey
       in: header
       name: X-API-Key
+      description: 'Key di header X-API-Key. Ada dua jenis: key perangkat bus (untuk events dan location) dan key
+        kelompok mitra (untuk arrivals). Key kelompok diberikan satu per kelompok oleh tim Bis.In dan dapat dicabut
+        kapan saja tanpa memengaruhi kelompok lain.'
     OperatorToken:
       type: apiKey
       in: header
       name: Authorization
-      description: Token dari /api/collections/users/auth-with-password
+      description: Token login pengguna (penumpang atau operator) dari /api/collections/users/auth-with-password.
   schemas:
     HealthOut:
       type: object
@@ -274,7 +275,7 @@ paths:
         berhasil, server membalas status 200 dengan pesan bahwa API sehat.
   /api/collections/users/auth-with-password:
     post:
-      summary: Login operator
+      summary: Login penumpang atau operator
       requestBody:
         required: true
         content:
@@ -296,9 +297,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Auth
-      description: Login akun operator. Kirim identity (email atau username) dan password. Jika benar, server mengembalikan
-        token. Token itu dikirim di header `Authorization` untuk mengakses endpoint khusus operator, yaitu analitik
-        dan riwayat aktivitas penumpang. Aplikasi penumpang tidak perlu login untuk melihat data bus.
+      description: Login penumpang atau operator. Kirim identity (email) dan password. Jika benar, server mengembalikan
+        token untuk header `Authorization`. Akun dibuat oleh tim Bis.In; pendaftaran mandiri dinonaktifkan dan pengguna
+        tidak dapat mengubah perannya sendiri.
   /api/bisin/location:
     post:
       summary: Perbarui posisi bus
@@ -334,10 +335,15 @@ paths:
   /api/bisin/arrivals:
     get:
       summary: Bus yang akan tiba di sebuah halte (ETA)
-      description: 'Menampilkan bus yang akan tiba di sebuah halte, diurutkan dari yang paling cepat (ETA). Setiap
-        bus juga membawa informasi okupansi, sehingga penumpang tahu apakah masih ada tempat duduk sebelum bus datang.
-        Ini endpoint utama untuk layar halte pada aplikasi penumpang. Publik, tanpa login. Catatan: ETA dihitung
-        dari jarak garis lurus ke halte, bukan dari rute jalan, jadi hanya perkiraan.'
+      description: 'Menampilkan bus yang akan tiba di sebuah halte, diurutkan dari yang paling cepat (ETA), lengkap
+        dengan okupansinya. Endpoint utama untuk layar halte aplikasi penumpang.
+
+
+        **Akses:** login pengguna (header `Authorization`) **atau** key kelompok mitra yang aktif (header `X-API-Key`).
+        Tanpa keduanya, server mengembalikan 401. Kelompok lain dapat meminta key ke tim Bis.In.
+
+
+        Catatan: ETA dihitung dari jarak garis lurus ke halte, jadi hanya perkiraan.'
       parameters:
       - name: stop_id
         in: query
@@ -359,6 +365,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Belum login dan tidak ada X-API-Key kelompok yang aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Halte tidak ditemukan
           content:
@@ -367,6 +379,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
       - Tracking
+      security:
+      - ApiKey: []
+      - OperatorToken: []
   /api/bisin/events:
     post:
       summary: Catat penumpang naik/turun (idempoten per event_id)
@@ -443,7 +458,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -509,7 +524,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -572,7 +587,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -631,7 +646,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -690,7 +705,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -749,7 +764,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -808,7 +823,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
@@ -867,7 +882,7 @@ paths:
         in: query
         schema:
           type: string
-        description: 'Filter PocketBase, contoh: route_id="abc"'
+        description: 'Filter PocketBase, contoh: route=''ID_RUTE'' atau route.wilayah=''utara'''
       - name: sort
         in: query
         schema:
