@@ -1,143 +1,230 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { STATUS_COLOR, type BusStatus } from '@/components/map/map-html';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
-import { ApiError, getBuses } from '@/services/ApiService';
+import { ApiError, getAttractions, getRoutes } from '@/services/ApiService';
 
-const POLL_MS = 5000; // ambil data baru tiap 5 detik selama layar ini dibuka
+// Jenis bus = daftar rute. Data bus tidak ditampilkan di sini; ketuk rute untuk melihatnya di Peta.
+type RouteItem = { route_id: string; name: string; color: string; wilayah: string };
+type Attraction = { id: string; name: string; category: string; distance_m: number };
 
-// status (low/light/medium/high) dihitung backend, layar hanya menampilkan.
-type Bus = {
-  id: string;
-  plate: string;
-  route: string;
-  occupancy: number;
-  capacity: number;
-  status: BusStatus;
-};
+// Tema untuk peta tematik. Filternya baru aktif di tab Peta (langkah berikutnya).
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
 
-function BusCard({ bus }: { bus: Bus }) {
-  const theme = useTheme();
-  const color = STATUS_COLOR[bus.status] ?? '#555';
-  const percent = Math.min(100, Math.round((bus.occupancy / bus.capacity) * 100));
+function formatDistance(meters: number) {
+  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
+}
+
+function errorText(e: unknown, fallback: string) {
+  return e instanceof ApiError ? e.message : fallback;
+}
+
+function RouteCard({ route }: { route: RouteItem }) {
+  const { t, tOr } = useLanguage();
+  const router = useRouter();
+
+  // Buka tab Peta dengan rute ini sudah terpilih. 'ts' membuat ketukan berulang tetap terbaca.
+  function openOnMap() {
+    router.navigate({ pathname: '/map', params: { route: route.route_id, ts: String(Date.now()) } });
+  }
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <View style={styles.row}>
-        <ThemedText type="smallBold">{bus.plate}</ThemedText>
-        <ThemedText type="smallBold" style={{ color }}>
-          {bus.status}
+    <Pressable onPress={openOnMap} accessibilityRole="button">
+      <ThemedView type="backgroundElement" style={[styles.card, styles.routeHead]}>
+        <View style={[styles.codeBadge, { backgroundColor: route.color }]}>
+          <ThemedText type="smallBold" style={styles.codeText}>
+            {route.route_id}
+          </ThemedText>
+        </View>
+        <View style={styles.flex}>
+          <ThemedText type="smallBold">{route.name}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {tOr(`region.${route.wilayah}`, route.wilayah)}
+          </ThemedText>
+        </View>
+        <ThemedText type="smallBold" style={styles.viewMap}>
+          {t('home.viewOnMap')}
         </ThemedText>
-      </View>
+      </ThemedView>
+    </Pressable>
+  );
+}
+
+function AttractionCard({ place }: { place: Attraction }) {
+  const { t, tOr } = useLanguage();
+  return (
+    <ThemedView type="backgroundElement" style={styles.placeCard}>
+      <ThemedText type="smallBold" numberOfLines={2}>
+        {place.name}
+      </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {bus.route}
+        {tOr(`category.${place.category}`, place.category)}
       </ThemedText>
-      <View style={[styles.barTrack, { backgroundColor: theme.backgroundSelected }]}>
-        <View style={[styles.barFill, { width: `${percent}%`, backgroundColor: color }]} />
-      </View>
-      <ThemedText type="small">
-        {bus.occupancy} / {bus.capacity} penumpang ({percent}%)
-      </ThemedText>
+      <ThemedText type="small">{t('home.away', { d: formatDistance(place.distance_m) })}</ThemedText>
     </ThemedView>
   );
 }
 
-export default function BusListScreen() {
-  const [buses, setBuses] = useState<Bus[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function HomeScreen() {
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const theme = useTheme();
+  const router = useRouter();
+
+  const [routes, setRoutes] = useState<RouteItem[]>([]);
+  const [busLoading, setBusLoading] = useState(true);
+  const [busError, setBusError] = useState('');
+
+  const [places, setPlaces] = useState<Attraction[]>([]);
+  const [placesLoading, setPlacesLoading] = useState(true);
+  const [placesError, setPlacesError] = useState('');
+
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
 
-  // Mengambil data bus lewat ApiService, lalu mengisi daftar atau pesan error.
-  const fetchBuses = useCallback(async () => {
+  const loadBuses = useCallback(async () => {
     try {
-      setBuses(await getBuses());
-      setError('');
+      setRoutes(await getRoutes());
+      setBusError('');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Gagal memuat data bus.');
+      setBusError(errorText(e, t('common.loadError')));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setBusLoading(false);
     }
-  }, []);
+  }, [t]);
 
-  // Selama layar ini dibuka: ambil data, tunggu 5 detik, ulangi. Permintaan berikutnya
-  // baru dijadwalkan setelah yang sebelumnya selesai, jadi tidak pernah menumpuk.
+  const loadPlaces = useCallback(async () => {
+    try {
+      setPlaces(await getAttractions());
+      setPlacesError('');
+    } catch (e) {
+      setPlacesError(errorText(e, t('common.loadError')));
+    } finally {
+      setPlacesLoading(false);
+    }
+  }, [t]);
+
+  // Daftar rute cukup diambil sekali setiap Beranda dibuka.
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      async function poll() {
-        await fetchBuses();
-        if (active) timer = setTimeout(poll, POLL_MS);
-      }
-      poll();
-      return () => {
-        active = false;
-        clearTimeout(timer);
-      };
-    }, [fetchBuses]),
+      loadBuses();
+    }, [loadBuses]),
   );
 
-  // Tarik ke bawah untuk memperbarui.
-  function handleRefresh() {
+  // Atraksi cukup diambil sekali setiap Beranda dibuka (tidak perlu diulang tiap 5 detik).
+  useFocusEffect(
+    useCallback(() => {
+      loadPlaces();
+    }, [loadPlaces]),
+  );
+
+  async function handleRefresh() {
     setRefreshing(true);
-    fetchBuses();
+    await Promise.all([loadBuses(), loadPlaces()]);
+    setRefreshing(false);
   }
 
-  // Tombol "Coba lagi" setelah error.
-  function handleRetry() {
-    setError('');
-    setLoading(true);
-    fetchBuses();
+  function retryBuses() {
+    setBusError('');
+    setBusLoading(true);
+    loadBuses();
   }
+
+  function retryPlaces() {
+    setPlacesError('');
+    setPlacesLoading(true);
+    loadPlaces();
+  }
+
+  const retryButton = (onPress: () => void) => (
+    <Pressable onPress={onPress} style={styles.retry}>
+      <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
+    </Pressable>
+  );
 
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <View style={styles.header}>
-          <ThemedText type="subtitle">Keterisian Bus</ThemedText>
-          <ThemedText themeColor="textSecondary">Diperbarui otomatis tiap 5 detik.</ThemedText>
-          {/* Gagal memperbarui tidak menghapus daftar yang sudah tampil. */}
-          {!!error && buses.length > 0 && (
-            <ThemedText type="small" style={styles.staleText}>
-              {error} Menampilkan data terakhir.
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+          <View style={styles.header}>
+            <ThemedText type="subtitle" style={styles.flex} numberOfLines={1}>
+              {t('home.greeting', { name: user?.name ?? '' })}
             </ThemedText>
-          )}
-        </View>
-
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" />
           </View>
-        ) : error && buses.length === 0 ? (
-          <View style={styles.center}>
-            <ThemedText style={styles.errorText}>{error}</ThemedText>
-            <Pressable onPress={handleRetry} style={styles.retry}>
-              <ThemedText style={styles.retryText}>Coba lagi</ThemedText>
+
+          {/* 1. Jenis bus: daftar rute; ketuk untuk membuka Peta dengan rute itu terpilih */}
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>{t('home.busTypes')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('home.busTypes.sub')}
+            </ThemedText>
+            {busLoading ? (
+              <ActivityIndicator style={styles.loader} />
+            ) : busError && routes.length === 0 ? (
+              <View style={styles.center}>
+                <ThemedText style={styles.errorText}>{busError}</ThemedText>
+                {retryButton(retryBuses)}
+              </View>
+            ) : routes.length === 0 ? (
+              <ThemedText themeColor="textSecondary">{t('home.noRoutes')}</ThemedText>
+            ) : (
+              routes.map((r) => <RouteCard key={r.route_id} route={r} />)
+            )}
+          </View>
+
+          {/* 2. Atraksi sekitar (nanti dari DELIGHT Travel) */}
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>{t('home.attractions')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('home.attractions.sub')}
+            </ThemedText>
+            {placesLoading ? (
+              <ActivityIndicator style={styles.loader} />
+            ) : placesError ? (
+              <View style={styles.center}>
+                <ThemedText style={styles.errorText}>{placesError}</ThemedText>
+                {retryButton(retryPlaces)}
+              </View>
+            ) : places.length === 0 ? (
+              <ThemedText themeColor="textSecondary">{t('home.attractions.empty')}</ThemedText>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.placeRow}>
+                {places.map((p) => (
+                  <AttractionCard key={p.id} place={p} />
+                ))}
+              </ScrollView>
+            )}
+          </View>
+
+          {/* 3. Peta tematik: pilih tema, lalu buka tab Peta */}
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>{t('home.themeMap')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('home.themeMap.sub')}
+            </ThemedText>
+            <View style={styles.chipRow}>
+              {THEMES.map((theme_) => (
+                <Pressable
+                  key={theme_}
+                  onPress={() => router.push('/map')}
+                  style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+                  <ThemedText type="small">{t(`category.${theme_}` as 'category.budaya')}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => router.push('/map')} style={styles.openMap}>
+              <ThemedText style={styles.retryText}>{t('home.openMap')}</ThemedText>
             </Pressable>
           </View>
-        ) : (
-          <FlatList
-            data={buses}
-            keyExtractor={(b) => b.id}
-            renderItem={({ item }) => <BusCard bus={item} />}
-            contentContainerStyle={styles.list}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            ListEmptyComponent={
-              <ThemedText themeColor="textSecondary" style={styles.empty}>
-                Belum ada data bus.
-              </ThemedText>
-            }
-          />
-        )}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -145,36 +232,49 @@ export default function BusListScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
-    paddingBottom: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  list: {
+  content: {
     padding: Spacing.four,
-    paddingTop: 0,
     paddingBottom: BottomTabInset + Spacing.four,
-    gap: Spacing.three,
+    gap: Spacing.four,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  card: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  barTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
-  errorText: { color: '#B3261E', textAlign: 'center', paddingHorizontal: Spacing.four },
-  staleText: { color: '#B3261E' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  section: { gap: Spacing.two },
+  sectionTitle: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  loader: { marginVertical: Spacing.three },
+  center: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
+  errorText: { color: '#B3261E', textAlign: 'center' },
   retry: {
     backgroundColor: '#1E6FE8',
     borderRadius: 10,
-    paddingVertical: 12,
+    paddingVertical: 10,
     paddingHorizontal: Spacing.five,
   },
   retryText: { color: '#ffffff', fontWeight: 700 },
-  empty: { textAlign: 'center', marginTop: Spacing.five },
+
+  card: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
+  routeHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  codeBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  codeText: { color: '#ffffff' },
+  viewMap: { color: '#1E6FE8' },
+
+  placeRow: { gap: Spacing.three },
+  placeCard: { width: 160, borderRadius: 12, padding: Spacing.three, gap: Spacing.one },
+
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
+  openMap: {
+    backgroundColor: '#1E6FE8',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
 });

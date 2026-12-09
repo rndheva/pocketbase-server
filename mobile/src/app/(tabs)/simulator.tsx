@@ -19,9 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/hooks/use-theme';
 import {
   ApiError,
-  getFleet,
-  getRouteGeometry,
-  getRoutes,
+  getDeviceSetup,
   postAlighting,
   postBoarding,
 } from '@/services/ApiService';
@@ -29,7 +27,9 @@ import { validateAlighting } from '@/utils/validators';
 
 type Bus = {
   bus_id: string;
+  plate?: string;
   route_id: string;
+  route_code?: string;
   passengers: number;
   capacity: number;
   percent: number;
@@ -41,18 +41,17 @@ function errorMessage(e: unknown, fallback: string) {
 }
 
 type StopsByRoute = Record<string, Stop[]>;
+// Balasan tap naik/turun: bus terbaru (card hanya ada di mode data contoh).
+type DeviceReply = { bus: Bus; card?: string; stop_id: string };
 
 // Mengambil daftar bus + halte setiap rute sekaligus.
 async function fetchSetup() {
-  const [fleet, routes] = await Promise.all([getFleet(), getRoutes()]);
-  const geometries = await Promise.all(
-    routes.map((r: { route_id: string }) => getRouteGeometry(r.route_id)),
-  );
-  const stopsByRoute: StopsByRoute = {};
-  routes.forEach((r: { route_id: string }, i: number) => {
-    stopsByRoute[r.route_id] = geometries[i].stops;
-  });
-  return { fleet: fleet as Bus[], stopsByRoute };
+  return (await getDeviceSetup()) as { fleet: Bus[]; stopsByRoute: StopsByRoute };
+}
+
+// Nama yang tampil untuk satu bus: plat nomor (id bus dari server berupa kode acak).
+function busName(b: Bus) {
+  return b.plate ?? b.bus_id;
 }
 
 // Tombol pilihan kecil (untuk memilih bus / halte).
@@ -134,9 +133,9 @@ export default function SimulatorScreen() {
     setActionError('');
     setBusy(true);
     try {
-      const res = await postBoarding(bus.bus_id, stopId);
+      const res = (await postBoarding(bus.bus_id, stopId)) as DeviceReply;
       updateBus(res.bus);
-      setLastEvent(`Kartu ${res.card} naik di ${stopName}.`);
+      setLastEvent(res.card ? `Kartu ${res.card} naik di ${stopName}.` : `1 penumpang naik di ${stopName}.`);
     } catch (e) {
       setActionError(errorMessage(e, 'Gagal mencatat penumpang naik.'));
     } finally {
@@ -155,7 +154,7 @@ export default function SimulatorScreen() {
     const count = Number(alightText.trim());
     setBusy(true);
     try {
-      const res = await postAlighting(bus.bus_id, stopId, count);
+      const res = (await postAlighting(bus.bus_id, stopId, count)) as DeviceReply;
       updateBus(res.bus);
       setLastEvent(`${count} penumpang turun di ${stopName}.`);
       setAlightText('');
@@ -224,7 +223,7 @@ export default function SimulatorScreen() {
               {fleet.map((b) => (
                 <Chip
                   key={b.bus_id}
-                  label={`${b.bus_id} (${b.route_id})`}
+                  label={`${busName(b)} (${b.route_code ?? b.route_id})`}
                   active={b.bus_id === busId}
                   onPress={() => {
                     setBusId(b.bus_id);
@@ -255,7 +254,7 @@ export default function SimulatorScreen() {
             {bus && (
               <ThemedView type="backgroundElement" style={styles.card}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Okupansi {bus.bus_id}
+                  Okupansi {busName(bus)}
                 </ThemedText>
                 <ThemedText style={[styles.occupancy, { color }]}>
                   {bus.passengers}/{bus.capacity} · {bus.status}

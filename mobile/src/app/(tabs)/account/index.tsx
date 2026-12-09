@@ -1,0 +1,179 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { LanguageToggle } from '@/components/language-toggle';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { useTheme } from '@/hooks/use-theme';
+
+const AVATAR = 88;
+
+// Satu baris menu yang membuka halaman lain.
+function MenuRow({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.menuRow, { borderTopColor: theme.backgroundSelected }, pressed && styles.pressed]}>
+      <ThemedText style={styles.flex}>{label}</ThemedText>
+      <ThemedText themeColor="textSecondary">›</ThemedText>
+    </Pressable>
+  );
+}
+
+export default function AccountScreen() {
+  const { user, signOut, photoUri, setPhotoUri } = useAuth();
+  const { t } = useLanguage();
+  const theme = useTheme();
+  const router = useRouter();
+  const [photoError, setPhotoError] = useState('');
+
+  // Memilih foto dari galeri. Foto hanya disimpan di HP (di memori), tidak dikirim ke server.
+  async function pickPhoto() {
+    setPhotoError('');
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+      if (!result.canceled) setPhotoUri(result.assets[0].uri);
+    } catch {
+      setPhotoError(t('account.photoError'));
+    }
+  }
+
+  const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
+
+  return (
+    <ThemedView style={styles.flex}>
+      <SafeAreaView style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <ThemedText type="subtitle">{t('account.title')}</ThemedText>
+
+          {/* Profil: foto, nama, email, peran */}
+          <ThemedView type="backgroundElement" style={styles.profile}>
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.avatar} contentFit="cover" />
+            ) : (
+              <View style={[styles.avatar, styles.avatarEmpty, { backgroundColor: theme.backgroundSelected }]}>
+                <ThemedText style={styles.initial}>{initial}</ThemedText>
+              </View>
+            )}
+            <ThemedText type="smallBold" style={styles.name}>
+              {user?.name}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {user?.email}
+            </ThemedText>
+            <ThemedText type="small">
+              {t('account.role')}: {user ? t(`account.role.${user.role}` as 'account.role.operator') : '-'}
+            </ThemedText>
+
+            <View style={styles.photoActions}>
+              <Pressable onPress={pickPhoto} style={styles.smallButton}>
+                <ThemedText type="smallBold" style={styles.smallButtonText}>
+                  {t('account.changePhoto')}
+                </ThemedText>
+              </Pressable>
+              {!!photoUri && (
+                <Pressable
+                  onPress={() => setPhotoUri(null)}
+                  style={[styles.smallButton, { backgroundColor: theme.backgroundSelected }]}>
+                  <ThemedText type="smallBold">{t('account.removePhoto')}</ThemedText>
+                </Pressable>
+              )}
+            </View>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              {t('account.photoNote')}
+            </ThemedText>
+            {!!photoError && (
+              <ThemedText type="small" style={styles.errorText}>
+                {photoError}
+              </ThemedText>
+            )}
+          </ThemedView>
+
+          {/* Bahasa */}
+          <ThemedView type="backgroundElement" style={styles.languageRow}>
+            <ThemedText style={styles.flex}>{t('account.language')}</ThemedText>
+            <LanguageToggle />
+          </ThemedView>
+
+          {/* Bantuan dan informasi */}
+          <ThemedView type="backgroundElement" style={styles.menu}>
+            <MenuRow label={t('account.report')} onPress={() => router.push('/account/report')} />
+            <MenuRow label={t('account.privacy')} onPress={() => router.push('/account/privacy')} />
+            <MenuRow label={t('account.terms')} onPress={() => router.push('/account/terms')} />
+            <MenuRow label={t('account.about')} onPress={() => router.push('/account/about')} />
+          </ThemedView>
+
+          {/* signOut menghapus sesi; penjaga di _layout otomatis kembali ke Login */}
+          <Pressable
+            onPress={signOut}
+            style={({ pressed }) => [styles.logout, pressed && styles.pressed]}>
+            <ThemedText style={styles.logoutText}>{t('account.logout')}</ThemedText>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  content: {
+    padding: Spacing.four,
+    paddingBottom: BottomTabInset + Spacing.four,
+    gap: Spacing.three,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+  },
+  profile: { borderRadius: 12, padding: Spacing.three, gap: Spacing.one, alignItems: 'center' },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, marginBottom: Spacing.two },
+  avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 36, lineHeight: 44, fontWeight: 700 },
+  name: { fontSize: 18, lineHeight: 24 },
+  photoActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  smallButton: {
+    backgroundColor: '#1E6FE8',
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: Spacing.three,
+  },
+  smallButtonText: { color: '#ffffff' },
+  center: { textAlign: 'center' },
+  errorText: { color: '#B3261E', textAlign: 'center' },
+  languageRow: {
+    borderRadius: 12,
+    padding: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  menu: { borderRadius: 12, overflow: 'hidden' },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  logout: {
+    backgroundColor: '#D93025',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  logoutText: { color: '#ffffff', fontWeight: 700 },
+  pressed: { opacity: 0.7 },
+});

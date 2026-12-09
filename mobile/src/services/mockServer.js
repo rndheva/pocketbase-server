@@ -8,6 +8,7 @@
 // mockRoutePaths.json) boleh dihapus.
 // ===========================================================================
 
+import { validateReport } from '../utils/validators';
 import { ApiError } from './apiError';
 import {
   MOCK_ANALYTICS_CORRIDORS,
@@ -169,7 +170,15 @@ export async function getRoutes() {
     name: r.name,
     color: r.color,
     destination: r.destination,
+    wilayah: MOCK_WILAYAH[r.route_id] ?? 'kota',
   }));
+}
+
+// Rute + halte + jalur sekaligus (sama bentuknya dengan mode backend).
+export async function getMapRoutes() {
+  const routes = await getRoutes();
+  const geometries = await Promise.all(routes.map((r) => getRouteGeometry(r.route_id)));
+  return routes.map((r, i) => ({ ...r, ...geometries[i] }));
 }
 
 export async function getRouteGeometry(routeId) {
@@ -178,15 +187,17 @@ export async function getRouteGeometry(routeId) {
   return { stops, path };
 }
 
-export async function getBusPositions(routeId) {
+/** @param {string | null} [routeId] */
+export async function getBusPositions(routeId = null) {
   await wait(300);
-  const r = buildRoute(routeId);
   const now = Date.now();
-  return MOCK_FLEET.filter((b) => b.route_id === routeId).map((b) => {
+  return MOCK_FLEET.filter((b) => !routeId || b.route_id === routeId).map((b) => {
+    const r = buildRoute(b.route_id);
     const { lat, lng, heading } = pointAt(r, busKm(b, r, now));
     const { status } = occupancyStatus(b.passengers, b.capacity);
     return {
       bus_id: b.bus_id,
+      plate: b.plate,
       route_id: b.route_id,
       lat,
       lng,
@@ -211,6 +222,7 @@ export async function getArrivals(stopId) {
       const aheadKm = (r.stopKm[idx] - busKm(b, r, now) + r.total) % r.total;
       result.push({
         bus_id: b.bus_id,
+        plate: b.plate,
         route_id: routeId,
         eta_minutes: Math.round((aheadKm / SPEED_KMH) * 60),
         destination: r.route.destination,
@@ -229,6 +241,48 @@ export async function getArrivals(stopId) {
 export async function getFleet() {
   await wait(400);
   return MOCK_FLEET.map(busSummary);
+}
+
+// --- Beranda: jenis bus (rute per wilayah) dan atraksi sekitar ---
+const MOCK_WILAYAH = { K1: 'kota', K2: 'timur' };
+
+// Contoh atraksi. Bentuknya sama dengan GET /places/nearby milik DELIGHT Travel.
+const MOCK_ATTRACTIONS = [
+  { id: 'a1', name: 'Alun-alun Bandung', category: 'alam', distance_m: 120, lat: -6.9219, lng: 107.6072 },
+  { id: 'a2', name: 'Pasar Baru Trade Center', category: 'belanja', distance_m: 480, lat: -6.9186, lng: 107.6044 },
+  { id: 'a3', name: 'Museum Konferensi Asia-Afrika', category: 'budaya', distance_m: 650, lat: -6.9211, lng: 107.6098 },
+  { id: 'a4', name: 'Braga Culinary Night', category: 'kuliner', distance_m: 900, lat: -6.9175, lng: 107.6097 },
+  { id: 'a5', name: 'Gedung Sate', category: 'budaya', distance_m: 2300, lat: -6.9025, lng: 107.6188 },
+  { id: 'a6', name: 'Trans Studio Bandung', category: 'hiburan', distance_m: 3100, lat: -6.9255, lng: 107.6366 },
+];
+
+export async function getAttractions() {
+  await wait(500);
+  return MOCK_ATTRACTIONS.map((a) => ({ ...a }));
+}
+
+// Laporan dan keluhan dari menu Akun. Backend belum punya endpoint-nya, jadi hanya disimpan di
+// memori (hilang saat aplikasi ditutup).
+const MOCK_REPORTS = [];
+
+export async function postReport({ category, message }) {
+  await wait(600);
+  const errors = validateReport({ category, message });
+  if (errors.category || errors.message) throw new ApiError('Laporan tidak valid.', 400);
+  const report = { id: 'r' + (MOCK_REPORTS.length + 1), category, message: message.trim() };
+  MOCK_REPORTS.push(report);
+  return { id: report.id };
+}
+
+// Bus + halte tiap rute untuk layar Simulator (satu panggilan, sama bentuknya dengan mode backend).
+export async function getDeviceSetup() {
+  const [fleet, routes] = await Promise.all([getFleet(), getRoutes()]);
+  const geometries = await Promise.all(routes.map((r) => getRouteGeometry(r.route_id)));
+  const stopsByRoute = {};
+  routes.forEach((r, i) => {
+    stopsByRoute[r.route_id] = geometries[i].stops;
+  });
+  return { fleet, stopsByRoute };
 }
 
 export async function postBoarding(busId, stopId) {

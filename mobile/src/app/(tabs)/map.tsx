@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,29 +11,25 @@ import {
   type BusStatus,
   type LatLng,
   type MapRoute,
-  type RouteGeometry,
   type Stop,
 } from '@/components/map/map-html';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
-import {
-  ApiError,
-  getArrivals,
-  getBusPositions,
-  getRouteGeometry,
-  getRoutes,
-} from '@/services/ApiService';
+import { ApiError, getArrivals, getBusPositions, getMapRoutes } from '@/services/ApiService';
 
 const POLL_MS = 5000; // posisi bus diperbarui tiap 5 detik
 const BAR_HEIGHT = 52; // tinggi bilah atas
 const BLUE = '#1A73E8';
 const GREEN = '#0F7B3F';
 
+type MapRouteInfo = MapRoute & Route;
 type Route = { route_id: string; name: string; color: string; destination: string };
 type Arrival = {
   bus_id: string;
+  plate?: string;
   route_id: string;
   eta_minutes: number;
   destination: string;
@@ -44,20 +41,6 @@ type Arrival = {
 
 function errorMessage(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback;
-}
-
-// Mengambil daftar rute + geometri semua rute sekaligus.
-async function fetchRoutes() {
-  const routes: Route[] = await getRoutes();
-  const geometries: RouteGeometry[] = await Promise.all(
-    routes.map((r) => getRouteGeometry(r.route_id)),
-  );
-  const mapRoutes: MapRoute[] = routes.map((r, i) => ({
-    route_id: r.route_id,
-    color: r.color,
-    ...geometries[i],
-  }));
-  return { routes, mapRoutes };
 }
 
 function RouteBadge({ id, color }: { id: string; color: string }) {
@@ -85,14 +68,15 @@ function TargetIcon({ color }: { color: string }) {
 
 // Satu baris di daftar "Bus arrival".
 function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
+  const { t } = useLanguage();
   const color = STATUS_COLOR[item.status] ?? '#555';
   return (
     <View style={styles.arrivalRow}>
       <RouteBadge id={item.route_id} color={route?.color ?? '#555'} />
       <View style={styles.flex}>
-        <ThemedText type="smallBold">{item.bus_id}</ThemedText>
+        <ThemedText type="smallBold">{item.plate ?? item.bus_id}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Tujuan {item.destination}
+          {t('map.destination', { d: item.destination })}
         </ThemedText>
         <View style={[styles.chip, { backgroundColor: color + '1A', borderColor: color }]}>
           <ThemedText style={[styles.chipText, { color }]}>
@@ -101,7 +85,9 @@ function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
         </View>
       </View>
       <ThemedText type="smallBold" style={styles.eta}>
-        {item.eta_minutes === 0 ? 'Tiba' : `${item.eta_minutes} Min`}
+        {Math.round(item.eta_minutes) <= 0
+          ? t('map.arrived')
+          : t('map.minutes', { n: Math.round(item.eta_minutes) })}
       </ThemedText>
     </View>
   );
@@ -109,6 +95,8 @@ function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
 
 export default function MapScreen() {
   const theme = useTheme();
+  const { t } = useLanguage();
+  const { route: routeParam, ts } = useLocalSearchParams<{ route?: string; ts?: string }>();
   const insets = useSafeAreaInsets();
   // Tinggi area bawah yang tertutup tab bar (termasuk area aman iPhone).
   const bottomUi = insets.bottom + BottomTabInset;
@@ -116,8 +104,7 @@ export default function MapScreen() {
   const barTop = insets.top + Spacing.two;
   const belowBar = barTop + BAR_HEIGHT + Spacing.two;
 
-  const [routes, setRoutes] = useState<Route[]>([]);
-  const [mapRoutes, setMapRoutes] = useState<MapRoute[]>([]);
+  const [mapRoutes, setMapRoutes] = useState<MapRouteInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -138,55 +125,64 @@ export default function MapScreen() {
   const [arrLoading, setArrLoading] = useState(false);
   const [arrError, setArrError] = useState('');
 
+  const routes = mapRoutes;
   const selectedRoute = routes.find((r) => r.route_id === selected);
 
-  // 1. Rute + geometri semua rute.
-  useEffect(() => {
-    let active = true;
-    fetchRoutes()
-      .then((d) => {
-        if (!active) return;
-        setRoutes(d.routes);
-        setMapRoutes(d.mapRoutes);
+  // 1. Semua rute + halte + jalur sekaligus (satu panggilan).
+  const loadRoutes = useCallback(() => {
+    return getMapRoutes()
+      .then((list: MapRouteInfo[]) => {
+        setMapRoutes(list);
+        setLoadError('');
       })
-      .catch((e) => active && setLoadError(errorMessage(e, 'Gagal memuat rute.')))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
+      .catch((e: unknown) => setLoadError(errorMessage(e, t('map.routeError'))))
+      .finally(() => setLoading(false));
+  }, [t]);
+
+  useEffect(() => {
+    loadRoutes();
+    // hanya sekali saat layar dibuka
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function retry() {
     setLoadError('');
     setLoading(true);
-    fetchRoutes()
-      .then((d) => {
-        setRoutes(d.routes);
-        setMapRoutes(d.mapRoutes);
-      })
-      .catch((e) => setLoadError(errorMessage(e, 'Gagal memuat rute.')))
-      .finally(() => setLoading(false));
+    loadRoutes();
+  }
+
+  // Kalau dibuka dari Beranda (ketuk kartu rute), langsung pilih rute itu.
+  // 'ts' berubah tiap ketukan, jadi ketukan berulang pada rute yang sama tetap diproses.
+  const requestKey = routeParam ? `${routeParam}|${ts ?? ''}` : '';
+  const [appliedKey, setAppliedKey] = useState('');
+  if (requestKey && requestKey !== appliedKey && mapRoutes.length > 0) {
+    setAppliedKey(requestKey);
+    if (mapRoutes.some((r) => r.route_id === routeParam)) {
+      setStop(null);
+      setPickerOpen(false);
+      setSelected(routeParam ?? null);
+    }
   }
 
   // 2. Polling posisi bus tiap 5 detik (rute terpilih, atau semua rute).
   useEffect(() => {
     if (routes.length === 0) return;
-    const ids = selected ? [selected] : routes.map((r) => r.route_id);
     let active = true;
     const poll = () =>
-      Promise.all(ids.map((id) => getBusPositions(id)))
-        .then((lists) => {
+      getBusPositions(selected)
+        .then((list: BusPosition[]) => {
           if (!active) return;
-          setBuses(lists.flat());
+          setBuses(list);
           setBusError('');
         })
-        .catch((e) => active && setBusError(errorMessage(e, 'Gagal memperbarui posisi bus.')));
+        .catch((e: unknown) => active && setBusError(errorMessage(e, t('map.busError'))));
     poll();
     const timer = setInterval(poll, POLL_MS);
     return () => {
       active = false;
       clearInterval(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routes, selected]);
 
   function chooseRoute(id: string | null) {
@@ -205,7 +201,7 @@ export default function MapScreen() {
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
-        setLocError('Izin lokasi ditolak. Aktifkan di pengaturan HP.');
+        setLocError(t('map.locDenied'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({
@@ -220,7 +216,7 @@ export default function MapScreen() {
         );
       }
     } catch {
-      setLocError('Lokasi tidak bisa didapat. Pastikan GPS aktif.');
+      setLocError(t('map.locFail'));
     } finally {
       setLocating(false);
     }
@@ -259,7 +255,7 @@ export default function MapScreen() {
           setArrivals(list);
           setArrError('');
         })
-        .catch((e) => active && setArrError(errorMessage(e, 'Gagal memuat kedatangan bus.')))
+        .catch((e) => active && setArrError(errorMessage(e, t('map.arrivalError'))))
         .finally(() => active && setArrLoading(false));
     load();
     const timer = setInterval(load, POLL_MS);
@@ -267,7 +263,7 @@ export default function MapScreen() {
       active = false;
       clearInterval(timer);
     };
-  }, [stop]);
+  }, [stop, t]);
 
   // --- Tampilan ---
   if (loading) {
@@ -282,7 +278,7 @@ export default function MapScreen() {
       <ThemedView style={[styles.flex, styles.center]}>
         <ThemedText style={styles.errorText}>{loadError}</ThemedText>
         <Pressable onPress={retry} style={styles.retry}>
-          <ThemedText style={styles.retryText}>Coba lagi</ThemedText>
+          <ThemedText style={styles.retryText}>{t('common.retry')}</ThemedText>
         </Pressable>
       </ThemedView>
     );
@@ -290,12 +286,12 @@ export default function MapScreen() {
   if (mapRoutes.length === 0) {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
-        <ThemedText themeColor="textSecondary">Belum ada data rute.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('map.noRoutes')}</ThemedText>
       </ThemedView>
     );
   }
 
-  const notice = busError || locError || (buses.length === 0 ? 'Belum ada bus di rute ini.' : '');
+  const notice = busError || locError || (buses.length === 0 ? (selected ? t('map.noBusRoute') : t('map.noBusAny')) : '');
 
   return (
     <ThemedView style={styles.flex}>
@@ -317,7 +313,7 @@ export default function MapScreen() {
             onPress={() => setPickerOpen((o) => !o)}
             style={[styles.card, styles.selector]}
             accessibilityRole="button"
-            accessibilityLabel="Pilih rute">
+            accessibilityLabel={t('map.selectRoute')}>
             <View style={styles.caret} />
             {selectedRoute ? (
               <>
@@ -328,7 +324,7 @@ export default function MapScreen() {
               </>
             ) : (
               <ThemedText numberOfLines={1} style={[styles.flex, styles.placeholder]}>
-                Select Route
+                {t('map.selectRoute')}
               </ThemedText>
             )}
             <View style={[styles.chevron, pickerOpen ? styles.chevronUp : styles.chevronDown]} />
@@ -338,7 +334,7 @@ export default function MapScreen() {
             disabled={locating}
             style={[styles.card, styles.locate]}
             accessibilityRole="button"
-            accessibilityLabel="Lokasi saya">
+            accessibilityLabel={t('map.myLocation')}>
             {locating ? <ActivityIndicator color={GREEN} /> : <TargetIcon color={GREEN} />}
           </Pressable>
         </View>
@@ -353,7 +349,7 @@ export default function MapScreen() {
                   <View key={r.route_id} style={[styles.swatchLine, { backgroundColor: r.color }]} />
                 ))}
               </View>
-              <ThemedText style={[styles.flex, styles.dropdownText]}>Semua rute</ThemedText>
+              <ThemedText style={[styles.flex, styles.dropdownText]}>{t('map.allRoutes')}</ThemedText>
             </Pressable>
             {routes.map((r) => (
               <Pressable
@@ -363,7 +359,7 @@ export default function MapScreen() {
                 <RouteBadge id={r.route_id} color={r.color} />
                 <View style={styles.flex}>
                   <ThemedText style={styles.dropdownText}>{r.name}</ThemedText>
-                  <ThemedText style={styles.dropdownSub}>Tujuan {r.destination}</ThemedText>
+                  <ThemedText style={styles.dropdownSub}>{t('map.destination', { d: r.destination })}</ThemedText>
                 </View>
               </Pressable>
             ))}
@@ -380,7 +376,7 @@ export default function MapScreen() {
         {!stop && !pickerOpen && (
           <View style={[styles.hint, { bottom: bottomUi + Spacing.three }]} pointerEvents="none">
             <ThemedText type="small" style={styles.hintText}>
-              {selected ? 'Ketuk halte untuk melihat bus yang akan tiba' : 'Pilih rute untuk melihat halte'}
+              {selected ? t('map.hintSelected') : t('map.hintAll')}
             </ThemedText>
           </View>
         )}
@@ -391,14 +387,14 @@ export default function MapScreen() {
             <View style={[styles.grabber, { backgroundColor: theme.backgroundSelected }]} />
             <View style={styles.sheetHeader}>
               <View style={styles.flex}>
-                <ThemedText type="smallBold">Bus arrival</ThemedText>
+                <ThemedText type="smallBold">{t('map.arrival')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
                   {stop.name}
                 </ThemedText>
               </View>
               <Pressable onPress={() => setStop(null)} hitSlop={12}>
                 <ThemedText type="smallBold" style={styles.close}>
-                  Tutup
+                  {t('map.close')}
                 </ThemedText>
               </Pressable>
             </View>
@@ -419,7 +415,7 @@ export default function MapScreen() {
                 )}
                 ListEmptyComponent={
                   <ThemedText themeColor="textSecondary" style={styles.sheetState}>
-                    Belum ada bus menuju halte ini.
+                    {t('map.noArrivals')}
                   </ThemedText>
                 }
               />

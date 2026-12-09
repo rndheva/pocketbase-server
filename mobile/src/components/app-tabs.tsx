@@ -3,11 +3,13 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const { user } = useAuth();
+  const { t } = useLanguage();
   const isOperator = user?.role === 'operator';
 
   return (
@@ -16,7 +18,7 @@ export default function AppTabs() {
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Bus</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tab.home')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/home.png')}
           renderingMode="template"
@@ -24,7 +26,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="map">
-        <NativeTabs.Trigger.Label>Peta</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tab.map')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
@@ -33,7 +35,7 @@ export default function AppTabs() {
 
       {/* Tab Analitik hanya tampil untuk peran operator */}
       <NativeTabs.Trigger name="analytics" hidden={!isOperator}>
-        <NativeTabs.Trigger.Label>Analitik</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tab.analytics')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
@@ -41,7 +43,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="simulator" hidden={!isOperator}>
-        <NativeTabs.Trigger.Label>Simulator</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tab.simulator')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
@@ -49,7 +51,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>Akun</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t('tab.account')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
