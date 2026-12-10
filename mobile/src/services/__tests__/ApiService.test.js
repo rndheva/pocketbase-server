@@ -664,7 +664,7 @@ describe('Atraksi dari backend (aktif)', () => {
   });
   const reply = (status, body) => jest.fn(async () => ({ ok: status < 400, status, json: async () => body }));
 
-  it('memanggil /integrasi/atraksi dengan kategori dan mengubah nama field', async () => {
+  it('memanggil layanan integrasi /atraksi dengan kategori dan mengubah nama field', async () => {
     global.fetch = reply(200, {
       atraksi: [
         {
@@ -676,7 +676,7 @@ describe('Atraksi dari backend (aktif)', () => {
     });
     const places = await api.getAttractions({ category: 'kuliner' });
     const url = global.fetch.mock.calls[0][0];
-    expect(url).toContain('https://bisin.stei.fun/api/integrasi/atraksi?');
+    expect(url).toContain('https://bisin-integrasi.bisin.workers.dev/atraksi?');
     expect(url).toContain('category=kuliner');
     expect(places[0]).toEqual({
       id: 'n1', name: 'Sate Pak Ginno', category: 'kuliner', distance_m: 113,
@@ -696,6 +696,75 @@ describe('Atraksi dari backend (aktif)', () => {
   });
 });
 
+describe('Kapan berangkat (OnTime lewat layanan integrasi)', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+    api.setAuthToken(null);
+  });
+  const reply = (status, body) => jest.fn(async () => ({ ok: status < 400, status, json: async () => body }));
+
+  it('mengirim token + lokasi + moda, lalu mengubah nama field', async () => {
+    api.setAuthToken('token-user');
+    global.fetch = reply(200, {
+      mode: 'sekarang',
+      perjalanan_ke_halte: { jarak_m: 650, menit: 9, sumber: 'ontime', keyakinan: 'high' },
+      bus: [
+        {
+          bus_id: 'b1', plate: 'D 7001 AB', rute: { code: 'A', name: 'Cicaheum - Cibeureum' },
+          eta_menit: 15, tiba_di_halte: '2026-12-10T08:15:00+07:00',
+          berangkat_paling_lambat: '2026-12-10T08:04:00+07:00', berangkat_dalam_menit: 4, sempat: true,
+        },
+      ],
+      saran: 'Berangkat paling lambat 08:04',
+      sumber: { ontime: 'ok' },
+      pesan: null,
+    });
+    const plan = await api.getDeparturePlan('s2', { lat: -6.9, lng: 107.6, mode: 'motor' });
+    const [url, opts] = global.fetch.mock.calls[0];
+    expect(url).toBe('https://bisin-integrasi.bisin.workers.dev/berangkat-ke-halte?stop_id=s2&lat=-6.9&lng=107.6&moda=motor');
+    expect(opts.headers).toEqual({ Authorization: 'token-user' });
+    expect(plan).toEqual({
+      travel: { distance_m: 650, minutes: 9, source: 'ontime' },
+      buses: [
+        { bus_id: 'b1', plate: 'D 7001 AB', route_id: 'A', eta_minutes: 15, arrive_at: '08:15', leave_by: '08:04', leave_in_minutes: 4 },
+      ],
+    });
+  });
+
+  it('OnTime mati -> tetap jalan dengan perkiraan jarak, daftar bus kosong aman', async () => {
+    global.fetch = reply(200, {
+      perjalanan_ke_halte: { jarak_m: 400, menit: 6, sumber: 'perkiraan', keyakinan: null },
+      bus: [],
+      sumber: { ontime: 'unavailable' },
+    });
+    const plan = await api.getDeparturePlan('s2', { lat: -6.9, lng: 107.6 });
+    expect(global.fetch.mock.calls[0][0]).toContain('moda=jalan');
+    expect(plan).toEqual({ travel: { distance_m: 400, minutes: 6, source: 'perkiraan' }, buses: [] });
+  });
+
+  it('token ditolak (401) -> minta masuk lagi', async () => {
+    global.fetch = reply(401, { message: 'Butuh login' });
+    await expect(api.getDeparturePlan('s2', { lat: -6.9, lng: 107.6 })).rejects.toMatchObject({
+      status: 401,
+      message: expect.stringContaining('Masuk lagi'),
+    });
+  });
+
+  it('mode contoh: bus yang masih terkejar saja, maksimal 3', async () => {
+    const stop = (await mockServer.getMapRoutes())[0].stops[1];
+    const plan = await mockServer.getDeparturePlan(stop.id, { lat: stop.lat + 0.003, lng: stop.lng });
+    expect(plan.travel.source).toBe('perkiraan');
+    expect(plan.travel.minutes).toBeGreaterThanOrEqual(1);
+    expect(plan.buses.length).toBeLessThanOrEqual(3);
+    for (const b of plan.buses) {
+      expect(b.leave_in_minutes).toBeGreaterThanOrEqual(0);
+      expect(b.leave_by).toMatch(/^\d{2}:\d{2}$/);
+    }
+    await expect(mockServer.getDeparturePlan(stop.id, { lat: 0, lng: 0, mode: 'pesawat' })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe('Peta tematik', () => {
   const originalFetch = global.fetch;
   afterEach(() => {
@@ -711,7 +780,7 @@ describe('Peta tematik', () => {
       }),
     }));
     const places = await api.getThemePlaces('budaya');
-    expect(global.fetch.mock.calls[0][0]).toContain('/integrasi/atraksi?');
+    expect(global.fetch.mock.calls[0][0]).toContain('bisin-integrasi.bisin.workers.dev/atraksi?');
     expect(global.fetch.mock.calls[0][0]).toContain('category=budaya');
     expect(places[0]).toMatchObject({ id: 'n1', name: 'Museum', category: 'budaya' });
   });

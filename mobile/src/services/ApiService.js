@@ -7,7 +7,7 @@
 // - USE_MOCK_MAP = false -> Peta, rute, posisi bus, kedatangan dari backend (true = data contoh)
 // - USE_MOCK_SIMULATOR = false -> Simulator mencatat naik/turun ke backend (true = data contoh)
 // - USE_MOCK_ANALYTICS = false -> Analitik operator dari backend (true = data contoh)
-// - USE_MOCK_ATTRACTIONS = false -> Atraksi sekitar dari backend (/integrasi/atraksi -> DELIGHT Travel)
+// - USE_MOCK_ATTRACTIONS = false -> Atraksi sekitar dari layanan integrasi tim (INTEGRASI_URL/atraksi -> DELIGHT Travel)
 // - USE_MOCK = true        -> fitur lain masih dijawab mockServer.js (backend pura-pura)
 //   Jangan ubah USE_MOCK ke false dulu: alamat endpoint fitur lain belum disesuaikan.
 // File ini hanya menerjemahkan bentuk data backend ke bentuk yang dipakai layar.
@@ -28,6 +28,8 @@ export const USE_MOCK_ANALYTICS = false;
 export const USE_MOCK_ATTRACTIONS = false;
 
 const BASE_URL = 'https://bisin.stei.fun/api';
+// Layanan integrasi (OnTime, DELIGHT) milik tim kita, dipindah dari STB ke Cloudflare Workers.
+const INTEGRASI_URL = 'https://bisin-integrasi.bisin.workers.dev';
 const TIMEOUT_MS = 10000;
 const SLOW_TIMEOUT_MS = 25000; // panggilan ke API kelompok lain bisa lambat saat pertama kali
 
@@ -35,14 +37,14 @@ const SLOW_TIMEOUT_MS = 25000; // panggilan ke API kelompok lain bisa lambat saa
 const STATUS_FROM_CATEGORY = { lengang: 'low', sedang: 'light', ramai: 'medium', penuh: 'high' };
 
 // Pembungkus fetch untuk mode backend sungguhan.
-async function request(path, { timeoutMs = TIMEOUT_MS, ...options } = {}) {
+async function request(path, { timeoutMs = TIMEOUT_MS, baseUrl = BASE_URL, ...options } = {}) {
   // Batalkan kalau server terlalu lama menjawab, supaya loading tidak berputar selamanya.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   let body = null;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       ...options,
@@ -408,7 +410,7 @@ export const postAlighting = (busId, stopId, count) =>
     : fetchAlighting(busId, stopId, count);
 
 // --- Beranda ---
-// Atraksi sekitar. Backend kita meneruskan ke DELIGHT Travel (publik, tanpa kunci di aplikasi) dan
+// Atraksi sekitar. Layanan integrasi kita meneruskan ke DELIGHT Travel (publik, tanpa kunci di aplikasi) dan
 // menyimpan hasilnya sementara, jadi panggilan pertama bisa lambat.
 // Pusat pencarian bawaan: Alun-alun Bandung. category kosong = semua kategori.
 // -> [{ id, name, category, distance_m, lat, lng, nearest_stop }] terdekat dulu
@@ -421,7 +423,10 @@ export async function fetchAttractions({ lat, lng, category } = {}) {
   const center = { lat: lat ?? DEFAULT_CENTER.lat, lng: lng ?? DEFAULT_CENTER.lng };
   let query = `lat=${center.lat}&lng=${center.lng}&radius=3000`;
   if (category) query += `&category=${id(category)}`;
-  const res = await request(`/integrasi/atraksi?${query}`, { timeoutMs: SLOW_TIMEOUT_MS });
+  const res = await request(`/atraksi?${query}`, {
+    timeoutMs: SLOW_TIMEOUT_MS,
+    baseUrl: INTEGRASI_URL,
+  });
   return (res.atraksi ?? []).map((p) => ({
     id: String(p.id),
     name: p.nama,
@@ -431,6 +436,54 @@ export async function fetchAttractions({ lat, lng, category } = {}) {
     lng: p.longitude,
     nearest_stop: p.halte_terdekat?.name ?? null,
   }));
+}
+
+// --- Kapan berangkat ke halte (OnTime lewat layanan integrasi) ---
+// Layanan integrasi menggabungkan kedatangan bus bis.in dengan waktu perjalanan ke halte dari OnTime.
+// Butuh login (token). Semua hitungan dilakukan server; di sini hanya mengganti nama field.
+// mode: 'jalan' | 'motor' | 'mobil'
+// -> { travel: { distance_m, minutes, source: 'ontime' | 'perkiraan' },
+//      buses: [{ bus_id, plate, route_id, eta_minutes, arrive_at, leave_by, leave_in_minutes }] }
+export const DEPARTURE_MODES = ['jalan', 'motor', 'mobil'];
+/** @param {string} stopId @param {{ lat: number, lng: number, mode?: string }} opts */
+export const getDeparturePlan = (stopId, opts) =>
+  USE_MOCK_MAP ? mock.getDeparturePlan(stopId, opts) : fetchDeparturePlan(stopId, opts);
+
+// Server mengirim waktu WIB, contoh "2026-12-10T08:15:00+07:00" -> ambil "08:15".
+const clockOf = (iso) => (typeof iso === 'string' ? iso.slice(11, 16) : null);
+
+export async function fetchDeparturePlan(stopId, { lat, lng, mode = 'jalan' } = {}) {
+  const query = `stop_id=${id(stopId)}&lat=${lat}&lng=${lng}&moda=${id(mode)}`;
+  let res;
+  try {
+    res = await request(`/berangkat-ke-halte?${query}`, {
+      baseUrl: INTEGRASI_URL,
+      timeoutMs: SLOW_TIMEOUT_MS,
+      headers: authToken ? { Authorization: authToken } : {},
+    });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      throw new ApiError('Sesi habis. Masuk lagi untuk menghitung waktu berangkat.', 401);
+    }
+    throw e;
+  }
+  const trip = res.perjalanan_ke_halte ?? {};
+  return {
+    travel: {
+      distance_m: trip.jarak_m ?? null,
+      minutes: trip.menit ?? null,
+      source: trip.sumber === 'ontime' ? 'ontime' : 'perkiraan',
+    },
+    buses: (res.bus ?? []).map((b) => ({
+      bus_id: b.bus_id,
+      plate: b.plate,
+      route_id: b.rute?.code ?? null,
+      eta_minutes: b.eta_menit,
+      arrive_at: clockOf(b.tiba_di_halte),
+      leave_by: clockOf(b.berangkat_paling_lambat),
+      leave_in_minutes: b.berangkat_dalam_menit,
+    })),
+  };
 }
 
 // --- Peta tematik ---
