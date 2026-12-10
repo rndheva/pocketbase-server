@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DeparturePlan } from '@/components/departure-plan';
 import { LeafletMap } from '@/components/map/leaflet-map';
 import {
   STATUS_COLOR,
@@ -521,27 +522,36 @@ export default function MapScreen() {
               </Pressable>
             </View>
 
-            {arrLoading ? (
-              <ActivityIndicator style={styles.sheetState} />
-            ) : arrError ? (
-              <ThemedText style={[styles.errorText, styles.sheetState]}>{arrError}</ThemedText>
-            ) : (
-              <FlatList
-                data={arrivals}
-                keyExtractor={(a) => `${a.route_id}-${a.bus_id}`}
-                renderItem={({ item }) => (
-                  <ArrivalRow item={item} route={routes.find((r) => r.route_id === item.route_id)} />
-                )}
-                ItemSeparatorComponent={() => (
-                  <View style={[styles.separator, { backgroundColor: colors.backgroundSelected }]} />
-                )}
-                ListEmptyComponent={
+            {/* Kartu "Kapan harus berangkat?" (OnTime) di atas daftar kedatangan; ikut bergulir. */}
+            <FlatList
+              data={arrLoading || arrError ? [] : arrivals}
+              keyExtractor={(a) => `${a.route_id}-${a.bus_id}`}
+              ListHeaderComponent={
+                <DeparturePlan
+                  key={stop.id}
+                  stopId={stop.id}
+                  myLocation={myLocation}
+                  colorOf={(id) => routes.find((r) => r.route_id === id)?.color ?? Brand.grey}
+                />
+              }
+              renderItem={({ item }) => (
+                <ArrivalRow item={item} route={routes.find((r) => r.route_id === item.route_id)} />
+              )}
+              ItemSeparatorComponent={() => (
+                <View style={[styles.separator, { backgroundColor: colors.backgroundSelected }]} />
+              )}
+              ListEmptyComponent={
+                arrLoading ? (
+                  <ActivityIndicator style={styles.sheetState} />
+                ) : arrError ? (
+                  <ThemedText style={[styles.errorText, styles.sheetState]}>{arrError}</ThemedText>
+                ) : (
                   <ThemedText themeColor="textSecondary" style={styles.sheetState}>
                     {t('map.noArrivals')}
                   </ThemedText>
-                }
-              />
-            )}
+                )
+              }
+            />
           </ThemedView>
         )}
       </View>

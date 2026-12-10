@@ -245,6 +245,39 @@ export async function getArrivals(stopId) {
   return result.sort((a, b) => a.eta_minutes - b.eta_minutes);
 }
 
+// Kapan berangkat ke halte (pengganti layanan integrasi + OnTime saat mode contoh).
+const MOCK_MODE_KMH = { jalan: 4.5, motor: 25, mobil: 20 };
+const MOCK_BUFFER_MIN = 2;
+export async function getDeparturePlan(stopId, { lat, lng, mode = 'jalan' } = {}) {
+  const stop = MOCK_STOPS.find((s) => s.id === stopId);
+  if (!stop) throw new ApiError('Halte tidak ditemukan.', 404);
+  const kmh = MOCK_MODE_KMH[mode];
+  if (!kmh) throw new ApiError('Moda tidak dikenal.', 400);
+  const km = distanceKm([lat, lng], [stop.lat, stop.lng]) * 1.3; // jalan tidak lurus
+  const minutes = Math.max(1, Math.ceil((km / kmh) * 60));
+  const now = Date.now();
+  const clock = (ms) => {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  const buses = (await getArrivals(stopId))
+    .map((a) => {
+      const leaveIn = a.eta_minutes - minutes - MOCK_BUFFER_MIN;
+      return {
+        bus_id: a.bus_id,
+        plate: a.plate,
+        route_id: a.route_id,
+        eta_minutes: a.eta_minutes,
+        arrive_at: clock(now + a.eta_minutes * 60000),
+        leave_by: clock(now + leaveIn * 60000),
+        leave_in_minutes: leaveIn,
+      };
+    })
+    .filter((b) => b.leave_in_minutes >= 0)
+    .slice(0, 3);
+  return { travel: { distance_m: Math.round(km * 1000), minutes, source: 'perkiraan' }, buses };
+}
+
 // ---------------------------------------------------------------------------
 // Perangkat bus (di sistem nyata: tombol turun + pembaca kartu di bus)
 // ---------------------------------------------------------------------------
