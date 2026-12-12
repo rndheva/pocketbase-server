@@ -1,27 +1,67 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+
+const FADE_IN_MS = 600;
+const HOLD_MS = 700;
+const FADE_OUT_MS = 400;
 
 // Branded startup overlay. Keep it deliberately quiet so it matches the app's
 // warm-white / charcoal / mustard identity instead of the Expo starter screen.
 export function AnimatedSplashOverlay() {
   const [visible, setVisible] = useState(true);
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.8)).current;
+  const overlayOpacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const animation = Animated.sequence([
+      Animated.parallel([
+        Animated.timing(logoOpacity, {
+          toValue: 1,
+          duration: FADE_IN_MS,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(logoScale, {
+          toValue: 1,
+          friction: 6,
+          tension: 70,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.delay(HOLD_MS),
+      Animated.timing(overlayOpacity, {
+        toValue: 0,
+        duration: FADE_OUT_MS,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]);
+    animation.start(({ finished }) => {
+      if (finished) setVisible(false);
+    });
+    return () => animation.stop();
+  }, [logoOpacity, logoScale, overlayOpacity]);
+
   if (!visible) return null;
 
   return (
-    <View
+    <Animated.View
       onLayout={() => {
-        SplashScreen.hideAsync().finally(() => setVisible(false));
+        SplashScreen.hideAsync();
       }}
-      style={styles.splashOverlay}>
-      <Image
-        source={require('@/assets/images/splash-icon.png')}
-        style={styles.splashImage}
-        contentFit="contain"
-        accessibilityLabel="bis.in"
-      />
-    </View>
+      style={[styles.splashOverlay, { opacity: overlayOpacity }]}>
+      <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}>
+        <Image
+          source={require('@/assets/images/splash-icon.png')}
+          style={styles.splashImage}
+          contentFit="contain"
+          accessibilityLabel="bis.in"
+        />
+      </Animated.View>
+    </Animated.View>
   );
 }
 

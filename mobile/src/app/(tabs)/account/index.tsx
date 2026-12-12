@@ -75,9 +75,13 @@ export default function AccountScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {user?.email}
             </ThemedText>
-            <ThemedText type="small">
-              {t('account.role')}: {user ? t(`account.role.${user.role}` as 'account.role.operator') : '-'}
-            </ThemedText>
+            {!!user && (
+              <View style={[styles.roleBadge, user.role === 'operator' ? styles.roleOperator : styles.rolePassenger]}>
+                <ThemedText type="smallBold" style={user.role === 'operator' ? styles.roleOperatorText : styles.rolePassengerText}>
+                  {t(`account.role.${user.role}` as 'account.role.operator')}
+                </ThemedText>
+              </View>
+            )}
 
             <View style={styles.photoActions}>
               <Pressable onPress={pickPhoto} style={styles.smallButton}>
@@ -145,6 +149,11 @@ const styles = StyleSheet.create({
   avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 36, lineHeight: 44, fontWeight: 700 },
   name: { fontSize: 18, lineHeight: 24 },
+  roleBadge: { borderRadius: 999, paddingVertical: 4, paddingHorizontal: Spacing.three },
+  rolePassenger: { backgroundColor: '#E3F4E6' },
+  rolePassengerText: { color: '#1B7F3A' },
+  roleOperator: { backgroundColor: '#FFF1C7' },
+  roleOperatorText: { color: '#8A5A00' },
   photoActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
   smallButton: {
     backgroundColor: Brand.mustard,

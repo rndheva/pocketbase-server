@@ -69,9 +69,6 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <ThemedText type="subtitle">bis.in</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-              {t('login.subtitle')}
-            </ThemedText>
 
             <ThemedText type="smallBold">{t('login.email')}</ThemedText>
             <TextInput
