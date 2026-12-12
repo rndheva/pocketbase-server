@@ -79,7 +79,10 @@ async function panggil(nama, cacheKey, opsi, segar, ttl, timeoutMs) {
       body: opsi.body,
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (!res.ok) throw new Error("HTTP " + res.status)
+    if (!res.ok) {
+      const isi = await res.text().catch(() => "")
+      throw new Error("HTTP " + res.status + " " + isi.slice(0, 200))
+    }
     const data = await res.json()
     console.log(JSON.stringify({ mitra: nama, url: opsi.url, status: res.status, ms: Date.now() - mulai }))
     simpan(kunci, { data: data, t: Date.now() })
@@ -323,8 +326,9 @@ async function berangkatKeHalte(req, q, c) {
   const vehicle = c.env["ONTIME_VEHICLE_" + namaModa.toUpperCase()] || moda.vehicle
   const targetMs = tiba || Date.now() + 3 * 3600 * 1000
 
+  const ontimeMendukung = namaModa !== "jalan" || !!c.env.ONTIME_VEHICLE_JALAN
   let r = { status: "tidak_dipakai", data: null }
-  if (c.ontimeKey) {
+  if (c.ontimeKey && ontimeMendukung) {
     r = await panggil(
       "OnTime",
       "berangkat:" + stopId + ":" + namaModa + ":" + k.lat.toFixed(3) + "," + k.lng.toFixed(3) + ":" + Math.floor(targetMs / 900000),
@@ -357,6 +361,7 @@ async function berangkatKeHalte(req, q, c) {
   const sumber = { ontime: dariOntime ? r.status : r.status === "tidak_dipakai" ? "tidak_dipakai" : "unavailable" }
   let pesan = null
   if (!c.ontimeKey) pesan = "Layanan OnTime belum dikonfigurasi, waktu perjalanan memakai perkiraan jarak"
+  else if (!ontimeMendukung) pesan = "OnTime hanya mendukung motor dan mobil, waktu jalan kaki memakai perkiraan jarak"
   else if (!dariOntime) pesan = "OnTime sedang tidak memberi estimasi, waktu perjalanan memakai perkiraan jarak"
 
   if (tiba) {

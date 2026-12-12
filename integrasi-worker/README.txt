@@ -106,7 +106,7 @@ diterima, misalnya /api/integrasi/atraksi sama dengan /atraksi.
     POST https://duotrio.stei.fun/api/predict
     Header : X-API-Key berisi kunci partner yang diberikan OnTime
     Body   : {"origin":[lat,lng], "destination":[lat,lng],
-              "vehicle":"motorcycle|car|walk", "targetArrival":"ISO 8601 dengan zona"}
+              "vehicle":"motorcycle|car", "targetArrival":"ISO 8601 dengan zona"}
     Respons: slots (departure, durationMinutes, confidence, meetsTarget),
              latestSafe, fastest, bufferMinutes
     Batas  : 12 permintaan per detik; targetArrival di masa depan, paling jauh 7 hari
