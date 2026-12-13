@@ -42,20 +42,16 @@ function errorMessage(e: unknown, fallback: string) {
 }
 
 type StopsByRoute = Record<string, Stop[]>;
-// Balasan tap naik/turun: bus terbaru (card hanya ada di mode data contoh).
 type DeviceReply = { bus: Bus; card?: string; stop_id: string };
 
-// Mengambil daftar bus + halte setiap rute sekaligus.
 async function fetchSetup() {
   return (await getDeviceSetup()) as { fleet: Bus[]; stopsByRoute: StopsByRoute };
 }
 
-// Nama yang tampil untuk satu bus: plat nomor (id bus dari server berupa kode acak).
 function busName(b: Bus) {
   return b.plate ?? b.bus_id;
 }
 
-// Tombol pilihan kecil (untuk memilih bus / halte).
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -87,7 +83,7 @@ export default function SimulatorScreen() {
   const [alightText, setAlightText] = useState('');
   const [formError, setFormError] = useState('');
 
-  const [busy, setBusy] = useState(false); // sedang mengirim ke "perangkat"
+  const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [lastEvent, setLastEvent] = useState('');
 
@@ -99,7 +95,6 @@ export default function SimulatorScreen() {
     setStopId((cur) => cur || (first && data.stopsByRoute[first.route_id]?.[0]?.id) || '');
   }
 
-  // Pemuatan pertama.
   useEffect(() => {
     let active = true;
     fetchSetup()
@@ -121,11 +116,9 @@ export default function SimulatorScreen() {
   }
 
   const bus = fleet.find((b) => b.bus_id === busId);
-  // Halte yang bisa dipilih = halte di rute bus yang sedang dipilih.
   const stops = bus ? (stopsByRoute[bus.route_id] ?? []) : [];
   const stopName = stops.find((s) => s.id === stopId)?.name ?? '-';
 
-  // Mengganti data satu bus di daftar dengan data terbaru dari ApiService.
   function updateBus(updated: Bus) {
     setFleet((list) => list.map((b) => (b.bus_id === updated.bus_id ? updated : b)));
   }
@@ -150,7 +143,6 @@ export default function SimulatorScreen() {
   async function handleAlighting() {
     if (!bus) return;
     setActionError('');
-    // Validasi form dulu, baru kirim.
     const msg = validateAlighting(alightText, bus.passengers, t);
     setFormError(msg);
     if (msg) return;
@@ -169,7 +161,6 @@ export default function SimulatorScreen() {
     }
   }
 
-  // --- Tampilan ---
   if (user?.role !== 'operator') {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
@@ -231,7 +222,6 @@ export default function SimulatorScreen() {
                   active={b.bus_id === busId}
                   onPress={() => {
                     setBusId(b.bus_id);
-                    // Ganti ke halte pertama rute bus ini kalau halte sekarang tidak dilewati.
                     const routeStops = stopsByRoute[b.route_id] ?? [];
                     if (!routeStops.some((st) => st.id === stopId)) {
                       setStopId(routeStops[0]?.id ?? '');
@@ -271,7 +261,6 @@ export default function SimulatorScreen() {
               </ThemedView>
             )}
 
-            {/* Pembaca kartu: satu tap = satu penumpang naik */}
             <Pressable
               onPress={handleBoarding}
               disabled={busy || !bus}
@@ -283,7 +272,6 @@ export default function SimulatorScreen() {
               )}
             </Pressable>
 
-            {/* Tombol turun: jumlah penumpang yang turun di halte ini */}
             <ThemedText type="small" themeColor="textSecondary" style={styles.lowKey}>
               {t('sim.alightLabel')}
             </ThemedText>

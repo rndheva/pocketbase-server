@@ -13,7 +13,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, getAttractions, getRoutes } from '@/services/ApiService';
 
-// Jenis bus = daftar rute. Data bus tidak ditampilkan di sini; ketuk rute untuk melihatnya di Peta.
 type RouteItem = { route_id: string; name: string; color: string; wilayah: string };
 type Attraction = {
   id: string;
@@ -23,10 +22,8 @@ type Attraction = {
   nearest_stop?: string | null;
 };
 
-// Kategori atraksi dari DELIGHT Travel (null = semua).
 const ATTRACTION_CATEGORIES = [null, 'budaya', 'alam', 'kuliner', 'hiburan', 'belanja'] as const;
 
-// Tema untuk peta tematik. Filternya baru aktif di tab Peta (langkah berikutnya).
 const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
 
 function formatDistance(meters: number) {
@@ -37,12 +34,10 @@ function errorText(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback;
 }
 
-// Satu ubin rute (desain bis.in): lencana kode + nama rute + "Koridor X" + panah.
 function RouteTile({ route }: { route: RouteItem }) {
   const router = useRouter();
   const { t } = useLanguage();
 
-  // Buka tab Peta dengan rute ini sudah terpilih. 'ts' membuat ketukan berulang tetap terbaca.
   function openOnMap() {
     router.push({ pathname: '/route-detail', params: { route: route.route_id } });
   }
@@ -121,14 +116,12 @@ export default function HomeScreen() {
 
   const loadPlaces = useCallback(async () => {
     try {
-      // Pakai lokasi terakhir HP kalau izin sudah diberikan (tanpa menampilkan permintaan izin di sini).
       let coords: { lat?: number; lng?: number } = {};
       try {
         const perm = await Location.getForegroundPermissionsAsync();
         const last = perm.granted ? await Location.getLastKnownPositionAsync() : null;
         if (last) coords = { lat: last.coords.latitude, lng: last.coords.longitude };
       } catch {
-        // tanpa lokasi: pakai pusat kota bawaan
       }
       setPlaces(await getAttractions({ ...coords, category }));
       setPlacesError('');
@@ -139,14 +132,12 @@ export default function HomeScreen() {
     }
   }, [t, category]);
 
-  // Daftar rute cukup diambil sekali setiap Beranda dibuka.
   useFocusEffect(
     useCallback(() => {
       loadBuses();
     }, [loadBuses]),
   );
 
-  // Atraksi cukup diambil sekali setiap Beranda dibuka (tidak perlu diulang tiap 5 detik).
   useFocusEffect(
     useCallback(() => {
       loadPlaces();
@@ -183,7 +174,6 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
         <View style={[styles.content, { paddingTop: insets.top + Spacing.two }]}>
-          {/* Kepala: logo "b. bis.in" + kota */}
           <View style={styles.topbar}>
             <View style={styles.wordmark}>
               <View style={styles.mark}>
@@ -197,7 +187,6 @@ export default function HomeScreen() {
             </ThemedView>
           </View>
 
-          {/* Hero gelap + ilustrasi bus */}
           <View style={styles.hero}>
             <View pointerEvents="none" style={styles.heroGlow} />
             <ThemedText style={[styles.eyebrow, styles.heroEyebrow]}>{t('home.eyebrow')}</ThemedText>
@@ -213,7 +202,6 @@ export default function HomeScreen() {
             />
           </View>
 
-          {/* 1. Rute bus: buka detail rute sebelum pengguna masuk ke peta */}
           <View style={styles.section}>
             <View style={styles.sectionHead}>
               <View style={styles.flex}>
@@ -242,7 +230,6 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* Banner emas: jelajahi Bandung */}
           <View style={styles.discover}>
             <View style={styles.flex}>
               <ThemedText style={[styles.eyebrow, styles.discoverEyebrow]}>
@@ -261,7 +248,6 @@ export default function HomeScreen() {
             />
           </View>
 
-          {/* 2. Atraksi sekitar (nanti dari DELIGHT Travel) */}
           <View style={styles.section}>
             <ThemedText style={styles.sectionTitle}>{t('home.attractions')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
@@ -300,7 +286,6 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* 3. Peta tematik: pilih tema, lalu buka tab Peta */}
           <View style={styles.section}>
             <ThemedText style={styles.sectionTitle}>{t('home.themeMap')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">

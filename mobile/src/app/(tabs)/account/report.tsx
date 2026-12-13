@@ -19,7 +19,6 @@ import type { StringKey } from '@/i18n/strings';
 import { ApiError, postReport } from '@/services/ApiService';
 import { REPORT_CATEGORIES, REPORT_MAX_LENGTH, REPORT_MIN_LENGTH, validateReport } from '@/utils/validators';
 
-// Form laporan dan keluhan. Validasi ada di utils/validators.js, pengiriman lewat ApiService.
 export default function ReportScreen() {
   const { t } = useLanguage();
   const theme = useTheme();
@@ -31,7 +30,6 @@ export default function ReportScreen() {
   const [sendError, setSendError] = useState('');
   const [done, setDone] = useState(false);
 
-  // Pesan error dari validator berupa kunci terjemahan, diubah jadi teks sesuai bahasa.
   const errorText = (key: string) => (key ? t(key as StringKey, { min: REPORT_MIN_LENGTH, max: REPORT_MAX_LENGTH }) : '');
 
   async function handleSend() {

@@ -7,8 +7,6 @@ const FADE_IN_MS = 600;
 const HOLD_MS = 700;
 const FADE_OUT_MS = 400;
 
-// Branded startup overlay. Keep it deliberately quiet so it matches the app's
-// warm-white / charcoal / mustard identity instead of the Expo starter screen.
 export function AnimatedSplashOverlay() {
   const [visible, setVisible] = useState(true);
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -65,7 +63,6 @@ export function AnimatedSplashOverlay() {
   );
 }
 
-// Retained for compatibility with any screen that imports the old component.
 export function AnimatedIcon() {
   return (
     <View style={styles.iconContainer}>

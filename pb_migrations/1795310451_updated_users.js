@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
-  // add field
   collection.fields.addAt(8, new Field({
     "help": "",
     "hidden": false,
@@ -23,7 +22,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
-  // remove field
   collection.fields.removeById("select1466534506")
 
   return app.save(collection)

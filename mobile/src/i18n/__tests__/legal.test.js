@@ -1,6 +1,3 @@
-// Tes halaman kebijakan privasi, syarat, dan tentang: isinya lengkap di dua bahasa.
-// Jalankan dengan: npm test
-
 const { LEGAL } = require('../legal');
 
 describe('isi halaman hukum dan tentang', () => {

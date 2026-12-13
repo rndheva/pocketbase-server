@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // update field
   collection.fields.addAt(2, new Field({
     "help": "",
     "hidden": false,
@@ -21,7 +20,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // update field
   collection.fields.addAt(2, new Field({
     "help": "",
     "hidden": false,

@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
-  // update collection data
   unmarshal({
     "createRule": "@request.body.role:isset = false",
     "updateRule": "id = @request.auth.id && @request.body.role:isset = false"
@@ -12,7 +11,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
-  // update collection data
   unmarshal({
     "createRule": "",
     "updateRule": "id = @request.auth.id"

@@ -1,6 +1,3 @@
-// Menyimpan bahasa yang dipilih (Indonesia / Inggris) supaya semua layar ikut berganti.
-// Disimpan di memori saja: kembali ke Indonesia kalau aplikasi ditutup.
-
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import { hasString, translate, type Lang, type StringKey } from '@/i18n/strings';
@@ -8,10 +5,7 @@ import { hasString, translate, type Lang, type StringKey } from '@/i18n/strings'
 type LanguageValue = {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  // Teks sesuai bahasa terpilih; {nama} diganti nilai dari vars.
   t: (key: StringKey, vars?: Record<string, string | number>) => string;
-  // Untuk kunci yang dibentuk saat berjalan (mis. wilayah dari server). Kalau tidak ada
-  // terjemahannya, hasilnya fallback apa adanya.
   tOr: (key: string, fallback: string) => string;
 };
 

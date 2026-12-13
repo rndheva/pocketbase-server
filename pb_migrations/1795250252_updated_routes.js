@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_96911357")
 
-  // update field
   collection.fields.addAt(2, new Field({
     "autogeneratePattern": "",
     "help": "",
@@ -19,7 +18,6 @@ migrate((app) => {
     "type": "text"
   }))
 
-  // update field
   collection.fields.addAt(3, new Field({
     "autogeneratePattern": "",
     "help": "",
@@ -40,7 +38,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_96911357")
 
-  // update field
   collection.fields.addAt(2, new Field({
     "autogeneratePattern": "",
     "help": "",
@@ -57,7 +54,6 @@ migrate((app) => {
     "type": "text"
   }))
 
-  // update field
   collection.fields.addAt(3, new Field({
     "autogeneratePattern": "",
     "help": "",

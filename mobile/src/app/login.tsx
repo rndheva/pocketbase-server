@@ -33,19 +33,15 @@ export default function LoginScreen() {
   async function handleLogin() {
     setServerError('');
 
-    // 1. Validasi form dulu. Kalau ada yang salah, berhenti di sini.
     const result = validateLogin({ email, password }, t);
     setErrors(result);
     if (result.email || result.password) return;
 
-    // 2. Panggil ApiService (bukan fetch langsung).
     setLoading(true);
     try {
       const session = await login(email, password);
-      // Simpan sesi. Router otomatis memindahkan kita ke tab karena user sudah ada.
       signIn(session);
     } catch (e) {
-      // 3. Error handling: tampilkan pesan yang mudah dipahami.
       setServerError(e instanceof ApiError ? e.message : t('login.error'));
     } finally {
       setLoading(false);

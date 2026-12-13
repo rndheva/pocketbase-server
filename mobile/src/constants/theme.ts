@@ -1,23 +1,16 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// Palet "Mustard & Charcoal": urban, tegas, anak muda (kesan city mobility).
 export const Brand = {
   charcoal: '#24272B',
   mustard: '#E5A817',
   gold: '#F3C64E',
   warmWhite: '#F7F3E9',
   grey: '#74766F',
-  goldText: '#805707', // teks/tautan bernuansa emas yang tetap terbaca di latar terang
+  goldText: '#805707',
 } as const;
 
-// Warna rute versi desain bis.in (lebih serasi dengan palet). Rute lain memakai warna dari server.
 export const RouteColors: Record<string, string> = {
   A: '#557B8A',
   B: '#C65B3B',
@@ -47,13 +40,9 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {

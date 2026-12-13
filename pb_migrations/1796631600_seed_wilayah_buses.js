@@ -1,9 +1,3 @@
-/// Melengkapi data: 4 wilayah x 2 bus = 8 bus.
-///  - Rute baru D "Leuwipanjang – Soreang" (wilayah selatan, ungu) beserta 4 haltenya.
-///  - Bus tambahan: D 7102 CD (rute B), D 7202 EF (rute C), D 7301 GH dan D 7302 GH (rute D).
-///  - Setiap bus baru diberi trip "ongoing", posisi awal di salah satu halte rutenya, dan okupansi 0.
-/// Aman dijalankan ulang: data yang sudah ada (berdasarkan kode rute, nama halte, plat) tidak dibuat dua kali.
-/// Koordinat halte rute D diambil dari sumber publik dan bersifat perkiraan.
 migrate((app) => {
   const first = (col, filter, params) => {
     try {
@@ -20,7 +14,6 @@ migrate((app) => {
     return rec
   }
 
-  // 1. Rute D (Bandung Selatan)
   let ruteD = first("routes", "code = 'D'")
   if (!ruteD) {
     ruteD = buat("routes", {
@@ -31,7 +24,6 @@ migrate((app) => {
     })
   }
 
-  // 2. Halte rute D, berurutan dari Leuwipanjang ke Soreang
   const halteD = [
     { name: "Terminal Leuwipanjang", latitude: -6.945366, longitude: 107.593809 },
     { name: "Festival Citylink", latitude: -6.929761, longitude: 107.586401 },
@@ -48,7 +40,6 @@ migrate((app) => {
     if (!link) buat("route_stops", { route: ruteD.id, stop: stop.id, sequence: i + 1 })
   })
 
-  // Posisi awal bus: koordinat halte ke-n pada sebuah rute
   const posisiHalte = (routeId, sequence) => {
     const link = first("route_stops", "route = {:r} && sequence = {:q}", { r: routeId, q: sequence })
       || first("route_stops", "route = {:r}", { r: routeId })
@@ -57,7 +48,6 @@ migrate((app) => {
     return { latitude: stop.getFloat("latitude"), longitude: stop.getFloat("longitude") }
   }
 
-  // 3. Bus baru
   const busBaru = [
     { plate: "D 7102 CD", routeCode: "B", sequence: 2 },
     { plate: "D 7202 EF", routeCode: "C", sequence: 2 },
@@ -67,7 +57,7 @@ migrate((app) => {
 
   busBaru.forEach((b) => {
     const rute = first("routes", "code = {:c}", { c: b.routeCode })
-    if (!rute) return // rute belum ada di database ini
+    if (!rute) return
 
     let bus = first("buses", "plate = {:p}", { p: b.plate })
     if (!bus) bus = buat("buses", { plate: b.plate, capacity: 30, route: rute.id })
@@ -85,7 +75,6 @@ migrate((app) => {
     }
   })
 }, (app) => {
-  // Rollback: hapus data yang dibuat migrasi ini
   const hapusSemua = (col, filter, params) => {
     try {
       app.findRecordsByFilter(col, filter, "", 0, 0, params || {}).forEach((r) => app.delete(r))
@@ -114,7 +103,6 @@ migrate((app) => {
     hapusSemua("route_stops", "route = {:r}", { r: ruteD.id })
     app.delete(ruteD)
   }
-  // Halte hanya dihapus kalau tidak dipakai rute lain
   ;["Terminal Leuwipanjang", "Festival Citylink", "Soreang", "Alun-alun Soreang"].forEach((n) => {
     let stop = null
     try {

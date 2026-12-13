@@ -15,7 +15,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 const AVATAR = 88;
 
-// Satu baris menu yang membuka halaman lain.
 function MenuRow({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -36,7 +35,6 @@ export default function AccountScreen() {
   const router = useRouter();
   const [photoError, setPhotoError] = useState('');
 
-  // Memilih foto dari galeri. Foto hanya disimpan di HP (di memori), tidak dikirim ke server.
   async function pickPhoto() {
     setPhotoError('');
     try {
@@ -60,7 +58,6 @@ export default function AccountScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="subtitle">{t('account.title')}</ThemedText>
 
-          {/* Profil: foto, nama, email, peran */}
           <ThemedView type="backgroundElement" style={styles.profile}>
             {photoUri ? (
               <Image source={{ uri: photoUri }} style={styles.avatar} contentFit="cover" />
@@ -107,13 +104,11 @@ export default function AccountScreen() {
             )}
           </ThemedView>
 
-          {/* Bahasa */}
           <ThemedView type="backgroundElement" style={styles.languageRow}>
             <ThemedText style={styles.flex}>{t('account.language')}</ThemedText>
             <LanguageToggle />
           </ThemedView>
 
-          {/* Bantuan dan informasi */}
           <ThemedView type="backgroundElement" style={styles.menu}>
             <MenuRow label={t('account.report')} onPress={() => router.push('/account/report')} />
             <MenuRow label={t('account.privacy')} onPress={() => router.push('/account/privacy')} />
@@ -121,7 +116,6 @@ export default function AccountScreen() {
             <MenuRow label={t('account.about')} onPress={() => router.push('/account/about')} />
           </ThemedView>
 
-          {/* signOut menghapus sesi; penjaga di _layout otomatis kembali ke Login */}
           <Pressable
             onPress={signOut}
             style={({ pressed }) => [styles.logout, pressed && styles.pressed]}>

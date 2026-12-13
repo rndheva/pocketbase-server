@@ -1,8 +1,5 @@
 import { translate } from '../i18n/strings';
 
-// Fungsi validasi form. Dipisah dari layar supaya mudah dites dengan Jest nanti.
-// Setiap fungsi mengembalikan pesan error (string), atau '' kalau isinya sudah benar.
-// Parameter terakhir 't' (opsional) = fungsi terjemah dari useLanguage(); bawaannya bahasa Indonesia.
 const defaultT = (key, params) => translate('id', key, params);
 
 export function validateEmail(email, t = defaultT) {
@@ -18,7 +15,6 @@ export function validatePassword(password, t = defaultT) {
   return '';
 }
 
-// Memeriksa seluruh form login. Hasilnya { email, password } berisi pesan error masing-masing.
 export function validateLogin({ email, password }, t = defaultT) {
   return {
     email: validateEmail(email, t),
@@ -26,8 +22,6 @@ export function validateLogin({ email, password }, t = defaultT) {
   };
 }
 
-// Form "jumlah turun" di simulator perangkat bus.
-// Harus bilangan bulat >= 1 dan tidak boleh melebihi penumpang yang ada di bus.
 export function validateAlighting(text, passengersOnBus, t = defaultT) {
   const value = (text ?? '').trim();
   if (!value) return t('val.alightRequired');
@@ -40,9 +34,6 @@ export function validateAlighting(text, passengersOnBus, t = defaultT) {
   return '';
 }
 
-// --- Form laporan dan keluhan ---
-// Mengembalikan KUNCI terjemahan (bukan teks), supaya layar bisa menampilkannya dalam
-// bahasa yang dipilih. '' berarti isinya sudah benar.
 export const REPORT_CATEGORIES = ['bus', 'route', 'app', 'safety', 'other'];
 export const REPORT_MIN_LENGTH = 10;
 export const REPORT_MAX_LENGTH = 500;

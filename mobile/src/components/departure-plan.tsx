@@ -1,7 +1,3 @@
-// Kartu "Kapan harus berangkat?" di panel halte (tab Peta).
-// Pengguna memilih cara ke halte (jalan kaki, motor, mobil), lalu aplikasi meminta
-// layanan integrasi menghitung jam berangkat paling lambat supaya tidak ketinggalan bus.
-// Waktu perjalanan ke halte berasal dari OnTime; kalau OnTime sedang mati, server memakai perkiraan jarak.
 import * as Location from 'expo-location';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -28,9 +24,9 @@ type Plan = {
 
 type Props = {
   stopId: string;
-  myLocation: LatLng | null; // lokasi dari tombol lokasi di peta (kalau sudah ada)
-  colorOf: (routeId: string | null) => string; // warna badge rute
-  hideTitle?: boolean; // true kalau judul sudah ditulis oleh kartu di sekitarnya
+  myLocation: LatLng | null;
+  colorOf: (routeId: string | null) => string;
+  hideTitle?: boolean;
 };
 
 function distanceText(m: number | null) {
@@ -44,8 +40,6 @@ export function DeparturePlan({ stopId, myLocation, colorOf, hideTitle = false }
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Hanya jawaban dari tombol yang terakhir ditekan yang dipakai.
-  // (Pindah halte membuat kartu ini dibuat ulang lewat key={stop.id} di layar Peta.)
   const requestRef = useRef(0);
 
   async function calculate(nextMode: string) {
@@ -74,7 +68,6 @@ export function DeparturePlan({ stopId, myLocation, colorOf, hideTitle = false }
     }
   }
 
-  // Ganti moda: kalau sudah pernah dihitung, langsung hitung ulang dengan moda baru.
   function pickMode(m: string) {
     if (loading) return;
     if (plan) calculate(m);

@@ -1,6 +1,3 @@
-// Isi halaman Kebijakan privasi, Syarat & ketentuan, dan Tentang bis.in (dua bahasa).
-// Ditulis apa adanya sesuai kondisi aplikasi: proyek kuliah dengan data simulasi.
-
 import type { Lang } from './strings';
 
 export type LegalSection = { heading: string; body: string };

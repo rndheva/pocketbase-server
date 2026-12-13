@@ -1,9 +1,5 @@
-// Data contoh (mock) untuk bis.in. Hanya dipakai oleh mockServer.js (backend pura-pura)
-// selama USE_MOCK = true di ApiService.js. Kalau backend sudah siap, file ini tidak dipakai lagi.
-
 import ROUTE_PATHS from './mockRoutePaths.json';
 
-// Akun contoh untuk 2 peran. Password polos HANYA boleh ada di data contoh seperti ini.
 export const MOCK_USERS = [
   {
     id: 'u1',
@@ -21,10 +17,6 @@ export const MOCK_USERS = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Data analitik untuk operator (contoh).
-// boardings = jumlah penumpang naik, alightings = jumlah penumpang turun.
-// ---------------------------------------------------------------------------
 export const MOCK_ANALYTICS_STOPS = [
   { stop_id: 'S1', name: 'Terminal Leuwipanjang', boardings: 1240, alightings: 1105 },
   { stop_id: 'S3', name: 'Alun-Alun Bandung', boardings: 980, alightings: 1020 },
@@ -39,7 +31,6 @@ export const MOCK_ANALYTICS_CORRIDORS = [
   { route_id: 'K3', boardings: 815, alightings: 798, busiest_stop: 'Terminal Cicaheum' },
 ];
 
-// Pola per jam: puncak pagi (jam 7) dan puncak sore (jam 17), sepi tengah malam.
 const HOURLY_BOARDINGS = [
   2, 0, 0, 0, 5, 40, 150, 320, 260, 140, 110, 130,
   170, 150, 120, 140, 230, 340, 290, 160, 90, 50, 20, 8,
@@ -52,15 +43,8 @@ export const MOCK_ANALYTICS_HOURLY = {
   })),
 };
 
-// ---------------------------------------------------------------------------
-// Peta & kedatangan bus.
-// Halte dan garis rute ada di mockRoutePaths.json. File itu DIBUAT SEKALI dari
-// OSRM (layanan routing berbasis OpenStreetMap) supaya garis mengikuti jalan.
-// Lokasinya perkiraan, nanti diganti data dari backend.
-// ---------------------------------------------------------------------------
-export const MOCK_STOPS = Object.values(ROUTE_PATHS.stops); // [{ id, name, lat, lng }]
+export const MOCK_STOPS = Object.values(ROUTE_PATHS.stops);
 
-// Rute melingkar. path & stop_index (posisi tiap halte di path) dari mockRoutePaths.json.
 export const MOCK_ROUTES = {
   K1: {
     route_id: 'K1',
@@ -80,8 +64,6 @@ export const MOCK_ROUTES = {
   },
 };
 
-// Armada bus. Jumlah penumpang bisa berubah (lewat simulator perangkat bus).
-// offset = posisi awal bus di sepanjang rute (0..1).
 export const MOCK_FLEET = [
   { bus_id: 'BDG-101', plate: 'D 7101 AB', route_id: 'K1', passengers: 12, capacity: 40, offset: 0.05 },
   { bus_id: 'BDG-102', plate: 'D 7102 AB', route_id: 'K1', passengers: 28, capacity: 40, offset: 0.4 },

@@ -1,25 +1,16 @@
-// Kamus teks dua bahasa (Indonesia + Inggris) untuk seluruh layar.
-// Cara pakai di layar: const { t } = useLanguage(); lalu t('home.busTypes').
-// "en" bertipe sama dengan "id", jadi kalau ada kunci yang lupa diterjemahkan,
-// TypeScript langsung memberi error.
-// Nama status okupansi (low / light / medium / high) sengaja tidak diterjemahkan.
-
 export type Lang = 'id' | 'en';
 
 const id = {
-  // Tab
   'tab.home': 'Beranda',
   'tab.map': 'Peta',
   'tab.analytics': 'Analitik',
   'tab.simulator': 'Simulator',
   'tab.account': 'Akun',
 
-  // Umum
   'lang.label': 'Bahasa',
   'common.retry': 'Coba lagi',
   'common.loadError': 'Gagal memuat. Coba lagi.',
 
-  // Beranda
   'home.greeting': 'Halo, {name}',
   'home.busTypes': 'Rute bus',
   'home.busTypes.sub': 'Pilih rute, lihat bus di peta.',
@@ -87,7 +78,6 @@ const id = {
   'route.ontimeNote': 'Ketuk halte di atas untuk hitung waktu berangkat.',
   'route.ontimeFor': 'Ke halte {s}',
   'route.openMap': 'Lihat rute di peta  →',
-  // Kapan berangkat (OnTime)
   'depart.eyebrow': 'VIA ONTIME',
   'depart.title': 'Kapan harus berangkat?',
   'depart.mode.jalan': 'Jalan kaki',
@@ -156,7 +146,6 @@ const id = {
   'analytics.hourly': 'Pola per jam',
   'analytics.peak': 'Jam tersibuk: {h}.00 ({n} naik)',
 
-  // Kategori tempat (peta tematik dan atraksi)
   'category.budaya': 'Budaya',
   'category.alam': 'Alam',
   'category.kuliner': 'Kuliner',
@@ -166,13 +155,11 @@ const id = {
   'category.spbu': 'SPBU',
   'category.traffic': 'Macet & banjir',
 
-  // Wilayah rute
   'region.kota': 'Kota',
   'region.utara': 'Utara',
   'region.timur': 'Timur',
   'region.selatan': 'Selatan',
 
-  // Akun
   'account.title': 'Akun',
   'account.role': 'Peran',
   'account.role.penumpang': 'Penumpang',
@@ -189,7 +176,6 @@ const id = {
   'account.logout': 'Keluar',
   'about.version': 'Versi {v}',
 
-  // Form laporan dan keluhan
   'report.intro':
     'Ceritakan masalah atau masukanmu. Saat ini laporan hanya disimpan di HP ini sebagai contoh dan belum dikirim ke server.',
   'report.category': 'Kategori',
@@ -291,7 +277,6 @@ const en: Record<StringKey, string> = {
   'route.ontimeNote': 'Tap a stop above to see when to leave.',
   'route.ontimeFor': 'To {s} stop',
   'route.openMap': 'View route on map  →',
-  // When to leave (OnTime)
   'depart.eyebrow': 'VIA ONTIME',
   'depart.title': 'When should I leave?',
   'depart.mode.jalan': 'Walk',
@@ -413,8 +398,6 @@ const en: Record<StringKey, string> = {
 
 export const STRINGS = { id, en };
 
-// Mengambil teks, lalu mengganti {nama} dengan nilainya. Kunci yang tidak ada di bahasa
-// terpilih memakai bahasa Indonesia, lalu kuncinya sendiri (supaya tidak pernah kosong).
 export function translate(
   lang: Lang,
   key: string,

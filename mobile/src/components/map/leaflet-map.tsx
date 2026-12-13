@@ -1,4 +1,3 @@
-// Versi HP (Android/iOS): peta Leaflet di dalam WebView.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -8,13 +7,10 @@ import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } 
 export function LeafletMap(props: LeafletMapProps) {
   const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset, places, onPlacePress } =
     props;
-  // WebView<object>: tipe bawaan library (P = undefined) membuat props jadi "never"
-  // di TypeScript versi baru, jadi tipe generiknya diisi manual.
   const ref = useRef<WebView<object>>(null);
   const loaded = useRef(false);
   const lastCenterKey = useRef(0);
 
-  // HTML hanya dibuat ulang kalau data rute berubah (bukan tiap posisi bus berubah).
   const html = useMemo(
     () => buildMapHtml(routes, { topInset, bottomInset }),
     [routes, topInset, bottomInset],
@@ -54,7 +50,6 @@ export function LeafletMap(props: LeafletMapProps) {
         loaded.current = false;
       }}
       onLoadEnd={() => {
-        // Halaman baru siap: kirim ulang semua keadaan terakhir.
         loaded.current = true;
         if (selectedRouteId) send({ type: 'select', routeId: selectedRouteId });
         send({ type: 'buses', buses });

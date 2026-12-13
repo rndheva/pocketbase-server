@@ -35,7 +35,6 @@ function Send-Event($s, $stop, $jenis) {
   }
 }
 
-# --- Siapkan data: trip ongoing, rute, halte berurutan ---
 $trips = (Invoke-RestMethod "$Base/api/collections/trips/records?filter=$(Enc "status='ongoing'")&perPage=100").items
 if (-not $trips) { throw "Tidak ada trip ongoing." }
 
@@ -54,12 +53,10 @@ foreach ($t in $trips) {
 
   $bus = Invoke-RestMethod "$Base/api/collections/buses/records/$($t.bus)"
 
-  # lanjutkan dari okupansi yang sudah ada (kalau ada)
   $occ = @((Invoke-RestMethod "$Base/api/collections/occupancy/records?filter=$(Enc "bus='$($bus.id)'")").items)
   $cur = 0
   if ($occ.Count -gt 0) { $cur = [int]$occ[0].current }
 
-  # sebar posisi awal supaya bus di rute yang sama tidak menumpuk
   $start = ($sims.Count * 2) % ($pts.Count - 1)
 
   $sims += [pscustomobject]@{
@@ -70,7 +67,6 @@ foreach ($t in $trips) {
 
 Write-Host "Simulasi jalan untuk $($sims.Count) bus. Tekan Ctrl+C untuk berhenti." -ForegroundColor Cyan
 
-# --- Loop utama ---
 while ($true) {
   foreach ($s in $sims) {
     $from = $s.stops[$s.idx]
@@ -92,7 +88,6 @@ while ($true) {
     }
 
     if ($s.step -ge $StepsPerLeg) {
-      # tiba di halte berikutnya
       $s.idx = $nextIdx
       $s.step = 0
       $stop = $s.stops[$s.idx]
@@ -114,7 +109,6 @@ while ($true) {
       $pct = [Math]::Round(100 * $s.current / [int]$s.bus.capacity, 1)
       Write-Host "[$($s.bus.plate)] $($stop.name): turun $nAlight, naik $nBoard -> $($s.current)/$($s.bus.capacity) ($pct%) $cat"
 
-      # balik arah di ujung rute
       if (($s.idx + $s.dir -lt 0) -or ($s.idx + $s.dir -ge $s.stops.Count)) { $s.dir = -$s.dir }
     }
   }

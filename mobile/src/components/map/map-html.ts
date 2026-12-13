@@ -1,21 +1,7 @@
-// Membuat halaman HTML berisi peta MapLibre GL (tampilan meniru MitraDarat).
-// Peta dasar: OpenFreeMap "positron" (abu-abu bersih; data OpenStreetMap, gratis, tanpa kunci API).
-// Mau lebih berwarna? Ganti STYLE_URL ke .../styles/liberty.
-// Halaman ini dijalankan di dalam WebView (HP) atau iframe (web).
-//
-// Tampilan bus (seperti MitraDarat):
-// - zoom jauh  : panah sewarna rute, menunjuk arah jalan bus
-// - zoom dekat : simbol bus + pil okupansi "28/40" berwarna status
-//
-// Komunikasi dua arah:
-// - Aplikasi -> peta : perintah MapCommand (HP: window.__cmd(...), web: postMessage)
-// - Peta -> aplikasi : pesan JSON { type: 'stop', id } saat halte diketuk.
-
 export type Stop = { id: string; name: string; lat: number; lng: number };
 export type RouteGeometry = { stops: Stop[]; path: [number, number][] };
 export type MapRoute = RouteGeometry & { route_id: string; color: string };
 
-// Status kepadatan dari backend: low <40%, light 40–<70%, medium 70–<100%, high >=100%.
 export type BusStatus = 'low' | 'light' | 'medium' | 'high';
 export type BusPosition = {
   bus_id: string;
@@ -23,13 +9,12 @@ export type BusPosition = {
   lat: number;
   lng: number;
   plate?: string;
-  heading: number | null; // derajat dari utara; null = hitung dari arah jalur rute
+  heading: number | null;
   status: BusStatus;
   passengers: number;
   capacity: number;
 };
 export type LatLng = { lat: number; lng: number };
-// Tempat untuk peta tematik (atraksi, SPBU, minimarket, dst.).
 export type Place = {
   id: string;
   name: string;
@@ -41,39 +26,36 @@ export type Place = {
 
 export type MapCommand =
   | { type: 'buses'; buses: BusPosition[] }
-  | { type: 'select'; routeId: string | null } // null = tampilkan semua rute
-  | { type: 'me'; position: LatLng; center: boolean } // lokasi pengguna
-  | { type: 'places'; places: Place[] }; // titik peta tematik (kosong = hapus)
+  | { type: 'select'; routeId: string | null }
+  | { type: 'me'; position: LatLng; center: boolean }
+  | { type: 'places'; places: Place[] };
 export type MapMessage = { type: 'stop' | 'place'; id: string };
 
 export const STATUS_COLOR: Record<BusStatus, string> = {
-  low: '#1E8E3E', // hijau
-  light: '#6A9F1E', // hijau kekuningan
-  medium: '#E8A200', // kuning
-  high: '#D93025', // merah
+  low: '#1E8E3E',
+  light: '#6A9F1E',
+  medium: '#E8A200',
+  high: '#D93025',
 };
 
-// Mulai zoom berapa panah berubah jadi simbol bus.
 export const BUS_ICON_ZOOM = 14.5;
 
 export type MapOptions = {
-  topInset: number; // ruang di atas yang tertutup bilah atas + status bar
-  bottomInset: number; // ruang di bawah yang tertutup tab bar
+  topInset: number;
+  bottomInset: number;
 };
 
-// Props komponen <LeafletMap> (sama untuk versi HP dan web).
 export type LeafletMapProps = MapOptions & {
   routes: MapRoute[];
-  selectedRouteId: string | null; // null = semua rute
+  selectedRouteId: string | null;
   buses: BusPosition[];
   myLocation: LatLng | null;
-  centerKey: number; // naik 1 setiap tombol lokasi ditekan -> peta dipusatkan ke lokasi
+  centerKey: number;
   onStopPress: (stopId: string) => void;
   places: Place[];
   onPlacePress: (placeId: string) => void;
 };
 
-// JSON aman untuk disisipkan ke dalam <script> (mencegah "</script>" memutus kode).
 function safeJson(value: unknown) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
@@ -93,13 +75,11 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
 <style>
   html, body, #map { margin: 0; height: 100%; width: 100%; background: #f2efe9; }
   body { font-family: -apple-system, Roboto, sans-serif; }
-  /* Atribusi di atas tab bar supaya tetap terbaca. */
   .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: ${bottom}px; }
   .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(255,255,255,.75); }
   .note { position: absolute; z-index: 10; left: 12px; right: 12px; bottom: ${bottom + 28}px;
     padding: 8px 10px; border-radius: 10px; background: #FDECEA; color: #B3261E;
     font-size: 13px; text-align: center; display: none; }
-  /* Simbol bus saat zoom dekat. */
   .bus { display: flex; align-items: center; cursor: default; }
   .bus .ic { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; background: #24272B !important;
     display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
@@ -126,14 +106,12 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
   var noteShown = false;
   function showNote(text) { if (noteShown) return; noteShown = true; note.textContent = text; note.style.display = 'block'; }
 
-  // Kirim pesan ke aplikasi (WebView di HP, atau halaman induk di web).
   function send(msg) {
     var text = JSON.stringify(msg);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
     else if (window.parent !== window) window.parent.postMessage(text, '*');
   }
 
-  // Keadaan terakhir dari aplikasi (disimpan dulu kalau peta belum siap).
   var state = { selected: null, buses: [], me: null, places: [] };
   window.__cmd = function (msg) {
     try {
@@ -144,12 +122,10 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       else if (msg.type === 'me') { state.me = msg.position; if (ready) drawMe(msg.center); }
     } catch (e) {}
   };
-  // Versi web: perintah datang lewat postMessage dari halaman induk.
   window.addEventListener('message', function (e) {
     try { window.__cmd(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); } catch (err) {}
   });
 
-  // Kalau MapLibre gagal diunduh (mis. offline), tampilkan pesan, jangan crash.
   if (typeof maplibregl === 'undefined') { showNote('Peta gagal dimuat. Periksa koneksi internet.'); return; }
 
   var routeColor = {};
@@ -173,7 +149,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       dragRotate: false,
       pitchWithRotate: false
     };
-    // Jangan isi center/zoom dengan undefined: MapLibre menganggapnya nilai (NaN).
     if (allBounds) { opts.bounds = allBounds; opts.fitBoundsOptions = { padding: PADDING }; }
     else { opts.center = [107.6191, -6.9175]; opts.zoom = 13; }
     map = new maplibregl.Map(opts);
@@ -183,10 +158,8 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     return;
   }
 
-  // Gambar/tile gagal dimuat: beri tahu sekali saja, aplikasi tidak crash.
   map.on('error', function () { showNote('Sebagian gambar peta gagal dimuat.'); });
 
-  // Gambar panah (menghadap ke atas/utara), warnanya diatur lewat icon-color.
   function arrowImage() {
     var s = 48, c = document.createElement('canvas');
     c.width = s; c.height = s;
@@ -203,7 +176,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
   map.on('load', function () {
     map.addImage('bus-arrow', arrowImage(), { sdf: true, pixelRatio: 2 });
 
-    // Garis rute.
     map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: ROUTES.map(function (r) {
       return { type: 'Feature', properties: { route_id: r.route_id, color: r.color },
         geometry: { type: 'LineString', coordinates: r.path.map(function (p) { return [p[1], p[0]]; }) } };
@@ -212,7 +184,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 6], 'line-opacity': 0.95 } });
 
-    // Halte: semua halte tampil saat zoom dekat; halte rute terpilih tampil di semua zoom.
     var stopFeatures = [];
     ROUTES.forEach(function (r) {
       r.stops.forEach(function (s) {
@@ -220,11 +191,9 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
           geometry: { type: 'Point', coordinates: [s.lng, s.lat] } });
       });
     });
-    // Ikon halte berbentuk papan halte/bus-stop, bukan lingkaran generik.
     var stopCanvas = document.createElement('canvas');
     stopCanvas.width = 64; stopCanvas.height = 64;
     var sg = stopCanvas.getContext('2d');
-    // roundRect belum ada di WebView lama: buat sendiri dengan arcTo.
     function rr(x, y, w, h, r) {
       sg.beginPath();
       if (sg.roundRect) { sg.roundRect(x, y, w, h, r); return; }
@@ -261,7 +230,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       });
     });
 
-    // Bus saat zoom jauh: panah sewarna rute, diputar sesuai arah jalan.
     map.addSource('buses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'bus-arrow', type: 'symbol', source: 'buses', maxzoom: BUS_ZOOM,
       layout: { 'icon-image': 'bus-arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.45, 11, 0.6, 14, 0.85],
@@ -269,11 +237,9 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
         'icon-allow-overlap': true, 'icon-ignore-placement': true },
       paint: { 'icon-color': ['get', 'color'], 'icon-halo-color': '#ffffff', 'icon-halo-width': 1.5 } });
 
-    // Simbol bus saat zoom dekat (penanda HTML), disembunyikan saat zoom jauh.
     map.on('zoom', updateBusVisibility);
     updateBusVisibility();
 
-    // Titik peta tematik: lingkaran gelap berbingkai mustard + nama saat zoom dekat.
     map.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'place-dot', type: 'circle', source: 'places',
       paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 9], 'circle-color': '#282C31',
@@ -309,13 +275,8 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     document.body.classList.toggle('hide-bus', map.getZoom() < BUS_ZOOM);
   }
 
-  // Menempatkan bus di jalan.
-  // Simulasi server menggerakkan bus LURUS dari halte ke halte, jadi posisinya bisa ratusan meter
-  // dari jalan. Caranya: cari bus ada di antara halte ke-k dan ke-(k+1) dan sudah berapa persen
-  // (t), lalu taruh di titik yang sama persennya di sepanjang JALAN antara kedua halte itu.
   var LAT0 = -6.9, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110540;
   function xy(lat, lng) { return [lng * KX, lat * KY]; }
-  // Titik terdekat pada ruas a-b: { d jarak, t 0..1 }
   function project(p, a, b) {
     var dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
     var t = len2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
@@ -329,7 +290,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     if (pts.length < 2) return;
     var cum = [0];
     for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    // Posisi tiap halte di sepanjang jalan (selalu maju, mengikuti urutan halte).
     var stopsXY = r.stops.map(function (s) { return xy(s.lat, s.lng); });
     var stopProg = [], from = 0;
     stopsXY.forEach(function (sp) {
@@ -345,7 +305,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     ROUTE_GEO[r.route_id] = { pts: pts, cum: cum, stopsXY: stopsXY, stopProg: stopProg };
   });
 
-  // Titik di jalan pada jarak 'prog' meter dari awal rute + arah ruasnya.
   function pointAt(G, prog) {
     var i = 0;
     while (i < G.cum.length - 2 && G.cum[i + 1] < prog) i++;
@@ -361,7 +320,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     if (!G) return { lat: b.lat, lng: b.lng, heading: b.heading || 0 };
     var p = xy(b.lat, b.lng), prog, chordHeading = null;
 
-    // 1. Bus sudah di jalan (<40 m)? Pakai titik jalan terdekat.
     var road = null;
     for (var i = 0; i < G.pts.length - 1; i++) {
       var q = project(p, G.pts[i], G.pts[i + 1]);
@@ -370,7 +328,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     if (road.d < 40 || G.stopsXY.length < 2) {
       prog = G.cum[road.i] + road.t * (G.cum[road.i + 1] - G.cum[road.i]);
     } else {
-      // 2. Bus di garis lurus antar halte: petakan ke jalan dengan persen yang sama.
       var best = null;
       for (var k = 0; k < G.stopsXY.length - 1; k++) {
         var c = project(p, G.stopsXY[k], G.stopsXY[k + 1]);
@@ -382,7 +339,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
 
     var at = pointAt(G, prog);
     var heading = at.heading;
-    // Arah: bandingkan dengan posisi sebelumnya; kalau belum ada, pakai arah dari server.
     var prev = lastProgress[b.bus_id];
     var moved = prev !== undefined && Math.abs(prog - prev) > 2;
     if (moved) {
@@ -442,7 +398,6 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     }
   }
 
-  // Titik biru lokasi pengguna.
   var meMarker = null;
   function drawMe(center) {
     var ll = [state.me.lng, state.me.lat];
@@ -459,13 +414,11 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
 </html>`;
 }
 
-// Membaca pesan dari peta dengan aman (abaikan pesan yang bukan milik kita).
 export function parseMapMessage(raw: unknown): MapMessage | null {
   try {
     const msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (msg && (msg.type === 'stop' || msg.type === 'place') && typeof msg.id === 'string') return msg;
   } catch {
-    // bukan JSON
   }
   return null;
 }

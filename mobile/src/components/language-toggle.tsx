@@ -8,7 +8,6 @@ import type { Lang } from '@/i18n/strings';
 
 const OPTIONS: Lang[] = ['id', 'en'];
 
-// Tombol kecil "ID | EN" untuk mengganti bahasa. Dipakai di Beranda dan Akun.
 export function LanguageToggle() {
   const { lang, setLang, t } = useLanguage();
   const theme = useTheme();

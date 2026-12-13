@@ -1,6 +1,3 @@
-// Tes kamus bahasa: memastikan terjemahan lengkap dan tidak ada teks yang kosong.
-// Jalankan dengan: npm test
-
 const { STRINGS, translate, hasString } = require('../strings');
 
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort();

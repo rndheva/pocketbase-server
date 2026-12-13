@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_893801496")
 
-  // update collection data
   unmarshal({
     "listRule": "",
     "viewRule": ""
@@ -12,7 +11,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_893801496")
 
-  // update collection data
   unmarshal({
     "listRule": null,
     "viewRule": null

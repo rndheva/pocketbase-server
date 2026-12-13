@@ -1,8 +1,6 @@
-// https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-// Nama-nama yang disediakan Jest otomatis di file tes (tidak perlu di-import).
 const jestGlobals = Object.fromEntries(
   ['describe', 'it', 'test', 'expect', 'jest', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'].map(
     (name) => [name, 'readonly'],

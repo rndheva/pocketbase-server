@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_158784136")
 
-  // update collection data
   unmarshal({
     "listRule": "@request.auth.role = \"operator\"",
     "viewRule": "@request.auth.role = \"operator\""
@@ -12,7 +11,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_158784136")
 
-  // update collection data
   unmarshal({
     "listRule": null,
     "viewRule": null

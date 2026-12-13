@@ -1,6 +1,3 @@
-/// Menambah field "wilayah" pada routes (jenis bus per wilayah Bandung)
-/// dan menyeragamkan warna rute per wilayah:
-///   kota = biru, utara = merah, timur = kuning, selatan = ungu.
 migrate((app) => {
   const col = app.findCollectionByNameOrId("routes")
 
@@ -24,14 +21,13 @@ migrate((app) => {
     try {
       rute = app.findFirstRecordByFilter("routes", "code = {:c}", { c: code })
     } catch (_) {
-      continue // rute dengan kode ini belum ada di database ini, lewati
+      continue
     }
     rute.set("wilayah", peta[code].wilayah)
     rute.set("color", peta[code].color)
     app.save(rute)
   }
 }, (app) => {
-  // Kembalikan seperti semula
   const col = app.findCollectionByNameOrId("routes")
   if (col.fields.getByName("wilayah")) {
     col.fields.removeByName("wilayah")

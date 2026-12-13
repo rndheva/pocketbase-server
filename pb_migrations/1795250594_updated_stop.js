@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // update collection data
   unmarshal({
     "name": "stops"
   }, collection)
@@ -11,7 +10,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // update collection data
   unmarshal({
     "name": "stop"
   }, collection)

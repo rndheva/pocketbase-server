@@ -15,14 +15,13 @@ type Corridor = { route_id: string; name?: string; boardings: number; alightings
 type HourRow = { hour: number; boardings: number; alightings: number };
 type Data = { stops: Stop[]; corridors: Corridor[]; hours: HourRow[] };
 
-const COLOR_BOARD = Brand.mustard; // naik
-const COLOR_ALIGHT = '#E8A200'; // turun
+const COLOR_BOARD = Brand.mustard;
+const COLOR_ALIGHT = '#E8A200';
 
 function errorMessage(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback;
 }
 
-// Satu batang mendatar: lebar diatur dari nilai dibanding nilai maksimum.
 function Bar({ value, max, color }: { value: number; max: number; color: string }) {
   const theme = useTheme();
   const percent = max > 0 ? Math.round((value / max) * 100) : 0;
@@ -99,7 +98,6 @@ function CorridorsSection({ corridors }: { corridors: Corridor[] }) {
   );
 }
 
-// Diagram batang tegak 24 jam, dibuat dari View biasa.
 function HourlySection({ hours }: { hours: HourRow[] }) {
   const { t } = useLanguage();
   const max = Math.max(...hours.flatMap((h) => [h.boardings, h.alightings]), 0);
@@ -154,7 +152,6 @@ export default function AnalyticsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Pemuatan pertama (state diubah di dalam .then/.catch sesuai aturan React).
   useEffect(() => {
     let active = true;
     getAnalytics()
@@ -175,7 +172,6 @@ export default function AnalyticsScreen() {
       .finally(() => setLoading(false));
   }, [t]);
 
-  // Tab disembunyikan untuk non-operator, tapi layar ini tetap menolak kalau dibuka lewat URL.
   if (user?.role !== 'operator') {
     return (
       <ThemedView style={[styles.flex, styles.center]}>

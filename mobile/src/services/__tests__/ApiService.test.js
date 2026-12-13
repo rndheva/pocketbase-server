@@ -1,11 +1,6 @@
-// Tes untuk ApiService: mode data contoh, plus Daftar Bus dengan fetch tiruan (tanpa internet).
-// Jalankan dengan: npm test
-
 let api;
 let mockServer;
 
-// Muat ulang ApiService + mockServer + mockData sebelum setiap tes, supaya perubahan
-// jumlah penumpang di satu tes tidak terbawa ke tes lain.
 beforeEach(() => {
   jest.resetModules();
   api = require('../ApiService');
@@ -115,13 +110,13 @@ describe('Analitik mode contoh (mockServer)', () => {
 describe('occupancyStatus (hitungan backend pura-pura)', () => {
   it.each([
     [0, 40, 'low'],
-    [15, 40, 'low'], // 37,5%
-    [16, 40, 'light'], // 40%
-    [27, 40, 'light'], // 67,5%
-    [28, 40, 'medium'], // 70%
-    [39, 40, 'medium'], // 97,5%
-    [199, 200, 'medium'], // 99,5% belum penuh
-    [40, 40, 'high'], // 100%
+    [15, 40, 'low'],
+    [16, 40, 'light'],
+    [27, 40, 'light'],
+    [28, 40, 'medium'],
+    [39, 40, 'medium'],
+    [199, 200, 'medium'],
+    [40, 40, 'high'],
   ])('%i/%i penumpang -> %s', (penumpang, kapasitas, status) => {
     expect(mockServer.occupancyStatus(penumpang, kapasitas).status).toBe(status);
   });
@@ -137,7 +132,7 @@ describe('peta & kedatangan', () => {
   it('geometri rute K1: 5 halte, garis mengikuti jalan, dan setiap halte ada di garis', async () => {
     const { stops, path } = await mockServer.getRouteGeometry('K1');
     expect(stops).toHaveLength(5);
-    expect(path.length).toBeGreaterThan(100); // banyak titik = mengikuti jalan, bukan garis lurus
+    expect(path.length).toBeGreaterThan(100);
     for (const s of stops) {
       const dekat = path.some(([lat, lng]) => Math.abs(lat - s.lat) < 1e-4 && Math.abs(lng - s.lng) < 1e-4);
       expect(dekat).toBe(true);
@@ -151,7 +146,7 @@ describe('peta & kedatangan', () => {
   it('posisi bus bergerak seiring waktu', async () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const before = await mockServer.getBusPositions('K1');
-    now.mockReturnValue(1_000_000 + 30_000); // 30 detik kemudian
+    now.mockReturnValue(1_000_000 + 30_000);
     const after = await mockServer.getBusPositions('K1');
     expect(after[0].bus_id).toBe(before[0].bus_id);
     expect(after[0]).toEqual(
@@ -172,7 +167,6 @@ describe('peta & kedatangan', () => {
         expect.objectContaining({ capacity: 40, status: expect.any(String) }),
       );
     }
-    // Alun-Alun (S3) dilewati K1 dan K2
     expect(new Set(list.map((a) => a.route_id))).toEqual(new Set(['K1', 'K2']));
   });
 
@@ -314,7 +308,6 @@ describe('Simulator ke backend (operator, aktif)', () => {
     { route: 'r2', sequence: 1, expand: { stop: { id: 's3', name: 'Ledeng', latitude: -6.86, longitude: 107.6 } } },
   ];
 
-  // Backend tiruan: tiap alamat dijawab sesuai namanya. Event dicatat di `posts`.
   function serve({ trips = [{ id: 't1' }], eventStatus = 200, eventBody } = {}) {
     const posts = [];
     global.fetch = jest.fn(async (url, options = {}) => {
@@ -374,7 +367,6 @@ describe('Simulator ke backend (operator, aktif)', () => {
       jumlah: 1,
     });
     expect(posts[0].body.event_id).toMatch(/^app-/);
-    // angka terbaru datang dari balasan backend, bukan dihitung di aplikasi
     expect(res.bus).toMatchObject({ bus_id: 'b1', passengers: 8, percent: 27, status: 'low' });
     expect(res.stop_id).toBe('s1');
   });
@@ -475,7 +467,7 @@ describe('Peta dari backend (aktif)', () => {
   const buses = [
     { id: 'b1', plate: 'D 7001 AB', capacity: 30, route: 'r1', expand: { route: routes[0] } },
     { id: 'b2', plate: 'D 7301 GH', capacity: 30, route: 'r2', expand: { route: routes[1] } },
-    { id: 'b3', plate: 'D 0000 XX', capacity: 30, route: 'rx' }, // rute tidak dikenal
+    { id: 'b3', plate: 'D 0000 XX', capacity: 30, route: 'rx' },
   ];
   const locations = [
     { bus: 'b1', latitude: -6.91, longitude: 107.65 },
@@ -518,7 +510,7 @@ describe('Peta dari backend (aktif)', () => {
     const result = await api.getRoutes();
     expect(result.map((r) => r.route_id)).toEqual(['A', 'D', 'Z']);
     expect(result[0]).toMatchObject({ name: 'Cicaheum - Cibeureum', destination: 'Cibeureum', wilayah: 'kota' });
-    expect(result[1].destination).toBe('Soreang'); // tanda hubung panjang pun terbaca
+    expect(result[1].destination).toBe('Soreang');
   });
 
   it('getMapRoutes: halte berurutan dan jalur mengikuti jalan dari routeRoads.json', async () => {
@@ -528,7 +520,7 @@ describe('Peta dari backend (aktif)', () => {
     expect(a.stops.map((s) => s.name)).toEqual(['Terminal Cicaheum', 'Kiaracondong']);
     expect(a.stops[0]).toEqual({ id: 's1', name: 'Terminal Cicaheum', lat: -6.9013, lng: 107.6582 });
     expect(a.path).toEqual(ROADS.routes.A);
-    expect(a.path.length).toBeGreaterThan(a.stops.length); // bukan garis lurus antar halte
+    expect(a.path.length).toBeGreaterThan(a.stops.length);
   });
 
   it('getMapRoutes: rute baru tanpa jalur -> garis lurus antar halte', async () => {
@@ -569,7 +561,7 @@ describe('Peta dari backend (aktif)', () => {
         capacity: 30,
       },
       expect.objectContaining({ bus_id: 'b2', route_id: 'D', status: 'high', passengers: 31 }),
-    ]); // bus tanpa rute dikenal dan lokasi tanpa bus tidak ikut
+    ]);
   });
 
   it('getBusPositions: satu rute saja', async () => {
@@ -851,8 +843,8 @@ describe('perangkat bus (mockServer)', () => {
   });
 
   it('tap naik ditolak (409) kalau bus penuh', async () => {
-    await mockServer.postBoarding('BDG-103', 'S1'); // 39
-    await mockServer.postBoarding('BDG-103', 'S1'); // 40
+    await mockServer.postBoarding('BDG-103', 'S1');
+    await mockServer.postBoarding('BDG-103', 'S1');
     await expect(mockServer.postBoarding('BDG-103', 'S1')).rejects.toMatchObject({ status: 409 });
   });
 

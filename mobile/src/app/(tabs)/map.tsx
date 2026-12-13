@@ -29,8 +29,8 @@ import {
 } from '@/services/ApiService';
 
 const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
-const POLL_MS = 5000; // posisi bus diperbarui tiap 5 detik
-const BAR_HEIGHT = 52; // tinggi bilah atas
+const POLL_MS = 5000;
+const BAR_HEIGHT = 52;
 const BLUE = Brand.mustard;
 const GREEN = Brand.charcoal;
 
@@ -60,7 +60,6 @@ function RouteBadge({ id, color }: { id: string; color: string }) {
   );
 }
 
-// Ikon target (tombol lokasi), dibuat dari View.
 function TargetIcon({ color }: { color: string }) {
   return (
     <View style={styles.targetWrap}>
@@ -75,7 +74,6 @@ function TargetIcon({ color }: { color: string }) {
   );
 }
 
-// Satu baris di daftar "Bus arrival".
 function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
   const { t } = useLanguage();
   const color = STATUS_COLOR[item.status] ?? '#555';
@@ -111,9 +109,7 @@ export default function MapScreen() {
     ts?: string;
   }>();
   const insets = useSafeAreaInsets();
-  // Tinggi area bawah yang tertutup tab bar (termasuk area aman iPhone).
   const bottomUi = insets.bottom + BottomTabInset;
-  // Bilah atas diletakkan di bawah status bar (jam, sinyal, baterai).
   const barTop = insets.top + Spacing.two;
   const belowBar = barTop + BAR_HEIGHT + Spacing.two;
 
@@ -121,7 +117,7 @@ export default function MapScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [selected, setSelected] = useState<string | null>(null); // null = semua rute
+  const [selected, setSelected] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const [buses, setBuses] = useState<BusPosition[]>([]);
@@ -139,21 +135,18 @@ export default function MapScreen() {
   const [arrError, setArrError] = useState('');
 
   const routes = mapRoutes;
-  // Peta tematik: tema terpilih, titiknya, dan titik yang sedang diketuk.
   const [theme, setTheme] = useState<string | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
-  const [loadedTheme, setLoadedTheme] = useState<string | null>(null); // tema yang datanya sudah selesai dimuat
+  const [loadedTheme, setLoadedTheme] = useState<string | null>(null);
   const [themeError, setThemeError] = useState('');
   const [placeSel, setPlaceSel] = useState<Place | null>(null);
   const themeLoading = theme !== null && loadedTheme !== theme;
 
   const selectedRoute = routes.find((r) => r.route_id === selected);
 
-  // 1. Semua rute + halte + jalur sekaligus (satu panggilan).
   const loadRoutes = useCallback(() => {
     return getMapRoutes()
       .then((list: MapRouteInfo[]) => {
-        // Warna rute mengikuti palet desain bis.in (rute baru tetap memakai warna server).
         setMapRoutes(list.map((r) => ({ ...r, color: routeColor(r.route_id, r.color) })));
         setLoadError('');
       })
@@ -163,7 +156,6 @@ export default function MapScreen() {
 
   useEffect(() => {
     loadRoutes();
-    // hanya sekali saat layar dibuka
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -173,8 +165,6 @@ export default function MapScreen() {
     loadRoutes();
   }
 
-  // Kalau dibuka dari Beranda (ketuk kartu rute), langsung pilih rute itu.
-  // 'ts' berubah tiap ketukan, jadi ketukan berulang pada rute yang sama tetap diproses.
   const requestKey = routeParam ? `${routeParam}|${ts ?? ''}` : '';
   const [appliedKey, setAppliedKey] = useState('');
   const themeKey = themeParam ? `${themeParam}|${ts ?? ''}` : '';
@@ -194,7 +184,6 @@ export default function MapScreen() {
     }
   }
 
-  // Memuat titik untuk tema terpilih (setState hanya di dalam then/catch).
   useEffect(() => {
     if (!theme) return;
     let active = true;
@@ -214,7 +203,6 @@ export default function MapScreen() {
     return () => {
       active = false;
     };
-    // pusat pencarian = lokasi saat tema dipilih, tidak dimuat ulang tiap lokasi bergeser
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
 
@@ -235,7 +223,6 @@ export default function MapScreen() {
     [places],
   );
 
-  // 2. Polling posisi bus tiap 5 detik (rute terpilih, atau semua rute).
   useEffect(() => {
     if (routes.length === 0) return;
     let active = true;
@@ -264,7 +251,6 @@ export default function MapScreen() {
     setSelected(id);
   }
 
-  // 3. Tombol lokasi: minta izin, ambil lokasi, lalu ikuti perubahan lokasi.
   async function handleLocate() {
     setPickerOpen(false);
     setLocError('');
@@ -293,7 +279,6 @@ export default function MapScreen() {
     }
   }
 
-  // Berhenti mengikuti lokasi saat layar ditutup.
   useEffect(() => {
     return () => {
       watchRef.current?.remove();
@@ -301,7 +286,6 @@ export default function MapScreen() {
     };
   }, []);
 
-  // 4. Halte diketuk -> buka bottom sheet.
   const handleStopPress = useCallback(
     (stopId: string) => {
       const found = mapRoutes.flatMap((r) => r.stops).find((s) => s.id === stopId);
@@ -315,7 +299,6 @@ export default function MapScreen() {
     [mapRoutes],
   );
 
-  // 5. Selama bottom sheet terbuka, kedatangan ikut diperbarui tiap 5 detik.
   useEffect(() => {
     if (!stop) return;
     let active = true;
@@ -336,7 +319,6 @@ export default function MapScreen() {
     };
   }, [stop, t]);
 
-  // --- Tampilan ---
   if (loading) {
     return (
       <ThemedView style={[styles.flex, styles.center]}>
@@ -385,7 +367,6 @@ export default function MapScreen() {
           bottomInset={bottomUi}
         />
 
-        {/* Bilah atas ala MitraDarat: kotak "Select Route" + tombol lokasi */}
         <View style={[styles.topBar, { top: barTop }]}>
           <Pressable
             onPress={() => setPickerOpen((o) => !o)}
@@ -444,7 +425,6 @@ export default function MapScreen() {
           </View>
         )}
 
-        {/* Pilihan tema (peta tematik) */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -467,7 +447,6 @@ export default function MapScreen() {
           </View>
         )}
 
-        {/* Pesan kecil di bawah bilah atas (tidak menutup peta) */}
         {!pickerOpen && !!notice && !themeLoading && (
           <View style={[styles.banner, { top: belowBar + 44 }]} pointerEvents="none">
             <ThemedText style={styles.bannerText}>{notice}</ThemedText>
@@ -482,7 +461,6 @@ export default function MapScreen() {
           </View>
         )}
 
-        {/* Kartu tempat (peta tematik) */}
         {placeSel && !stop && (
           <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
             <View style={styles.sheetHeader}>
@@ -504,7 +482,6 @@ export default function MapScreen() {
           </ThemedView>
         )}
 
-        {/* Bottom sheet "Bus arrival" */}
         {stop && (
           <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
             <View style={[styles.grabber, { backgroundColor: colors.backgroundSelected }]} />
@@ -522,7 +499,6 @@ export default function MapScreen() {
               </Pressable>
             </View>
 
-            {/* Kartu "Kapan harus berangkat?" (OnTime) di atas daftar kedatangan; ikut bergulir. */}
             <FlatList
               data={arrLoading || arrError ? [] : arrivals}
               keyExtractor={(a) => `${a.route_id}-${a.bus_id}`}
@@ -579,7 +555,6 @@ const styles = StyleSheet.create({
   },
   retryText: { color: Brand.charcoal, fontWeight: 700 },
 
-  // Bilah atas (kartu putih tetap putih walau mode gelap, seperti MitraDarat)
   topBar: {
     position: 'absolute',
     left: Spacing.three,
@@ -600,7 +575,6 @@ const styles = StyleSheet.create({
   caret: { width: 2, height: 22, backgroundColor: BLUE, borderRadius: 1 },
   placeholder: { color: '#8A94A6', fontSize: 17, fontWeight: 500 },
   selectorText: { color: '#202124', fontSize: 15, fontWeight: 600 },
-  // Chevron digambar dari dua sisi border yang diputar.
   chevron: {
     width: 9,
     height: 9,

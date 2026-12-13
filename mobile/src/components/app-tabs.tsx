@@ -15,8 +15,6 @@ const TAB_META = {
   account: { label: 'tab.account', icon: require('@/assets/images/tabIcons/account.png') },
 } as const;
 
-// Tab bar melayang. Cara pindah tab mengikuti tab bar bawaan expo-router versi ini
-// (emitter + navigateToTab), bukan 'navigation'.
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();

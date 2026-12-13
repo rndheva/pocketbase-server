@@ -6,7 +6,6 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import type { LegalSection } from '@/i18n/legal';
 
-// Layar teks panjang (kebijakan privasi, syarat, tentang): daftar bagian berjudul.
 export function DocScreen({ sections, header }: { sections: LegalSection[]; header?: ReactNode }) {
   return (
     <ThemedView style={styles.flex}>

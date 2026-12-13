@@ -23,14 +23,12 @@ export default function RouteDetailScreen() {
   const [buses, setBuses] = useState<BusPosition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [stopId, setStopId] = useState<string | null>(null); // halte tujuan untuk kartu OnTime
+  const [stopId, setStopId] = useState<string | null>(null);
 
-  // Ambil semua rute (untuk peta kecil) + bus di rute ini. State hanya diubah di then/catch.
   const fetchDetail = useCallback(
     () =>
       Promise.all([getMapRoutes(), getBusPositions(route ?? null)]).then(
         ([routeData, busData]: [RouteDetail[], BusPosition[]]) => ({
-          // Warna rute mengikuti palet bis.in (sama seperti di tab Peta).
           routes: routeData.map((r) => ({ ...r, color: routeColor(r.route_id, r.color) })),
           buses: busData,
         }),

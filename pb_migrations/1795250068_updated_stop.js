@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // add field
   collection.fields.addAt(2, new Field({
     "help": "",
     "hidden": false,
@@ -17,7 +16,6 @@ migrate((app) => {
     "type": "number"
   }))
 
-  // add field
   collection.fields.addAt(3, new Field({
     "help": "",
     "hidden": false,
@@ -36,10 +34,8 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_2656792838")
 
-  // remove field
   collection.fields.removeById("number1092145443")
 
-  // remove field
   collection.fields.removeById("number2246143851")
 
   return app.save(collection)

@@ -1,4 +1,3 @@
-// Versi web: WebView tidak tersedia di browser, jadi peta Leaflet ditaruh di <iframe>.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } from './map-html';
@@ -17,7 +16,6 @@ export function LeafletMap(props: LeafletMapProps) {
     frame.current?.contentWindow?.postMessage(JSON.stringify(cmd), '*');
   }, []);
 
-  // Mendengar pesan "halte diketuk" dari iframe.
   useEffect(() => {
     function onMessage(e: MessageEvent) {
       if (e.source !== frame.current?.contentWindow) return;

@@ -1,4 +1,3 @@
-// Naik / turun penumpang (idempoten berdasarkan event_id)
 routerAdd("POST", "/api/bisin/events", (e) => {
   const key = $os.getenv("BISIN_API_KEY")
   const keyOk = !!key && e.request.header.get("X-API-Key") === key
@@ -39,7 +38,6 @@ routerAdd("POST", "/api/bisin/events", (e) => {
   let result = null
 
   e.app.runInTransaction((txApp) => {
-    // 1. Idempoten: event_id yang sudah ada tidak dihitung ulang
     let dup = null
     try {
       dup = txApp.findFirstRecordByFilter("passenger_events", "event_id = {:id}", { id: eventId })
@@ -56,7 +54,6 @@ routerAdd("POST", "/api/bisin/events", (e) => {
       return
     }
 
-    // 2. Validasi bus, trip, dan halte
     let bus, trip
     try {
       bus = txApp.findRecordById("buses", busId)
@@ -85,7 +82,6 @@ routerAdd("POST", "/api/bisin/events", (e) => {
       throw new BadRequestError("jumlah melebihi kapasitas bus (" + capacity + ")")
     }
 
-    // 3. Hitung okupansi: sekarang = sebelumnya + naik - turun
     let occ = findOcc(txApp)
     if (!occ) {
       occ = new Record(txApp.findCollectionByNameOrId("occupancy"))
@@ -113,7 +109,6 @@ routerAdd("POST", "/api/bisin/events", (e) => {
     occ.set("category", kategori(percentage))
     txApp.save(occ)
 
-    // 4. Catat event
     const evCol = txApp.findCollectionByNameOrId("passenger_events")
     const waktu = new Date().toISOString()
     for (let i = 1; i <= jumlah; i++) {
@@ -140,7 +135,6 @@ routerAdd("POST", "/api/bisin/events", (e) => {
   return e.json(200, result)
 })
 
-// Posisi GPS terakhir bus (satu record per bus, di-update terus)
 routerAdd("POST", "/api/bisin/location", (e) => {
   const key = $os.getenv("BISIN_API_KEY")
   if (!key || e.request.header.get("X-API-Key") !== key) {
@@ -203,7 +197,6 @@ routerAdd("POST", "/api/bisin/location", (e) => {
   return e.json(200, { ok: true })
 })
 
-// Perkiraan kedatangan bus di sebuah halte (butuh login atau key kelompok)
 routerAdd("GET", "/api/bisin/arrivals", (e) => {
   const kunci = e.request.header.get("X-API-Key")
   let mitraOk = false
@@ -237,7 +230,6 @@ routerAdd("GET", "/api/bisin/arrivals", (e) => {
     }
   }
 
-  // jarak garis lurus (km)
   const haversine = (lat1, lng1, lat2, lng2) => {
     const R = 6371
     const rad = (d) => (d * Math.PI) / 180
@@ -253,7 +245,6 @@ routerAdd("GET", "/api/bisin/arrivals", (e) => {
   const MAKS_UMUR_LOKASI_MENIT = 10
   const haltePerRute = {}
 
-  // rute yang melewati halte ini
   const links = e.app.findRecordsByFilter("route_stops", "stop = {:s}", "", 100, 0, { s: stopId })
   const arrivals = []
 
@@ -273,7 +264,7 @@ routerAdd("GET", "/api/bisin/arrivals", (e) => {
       const busId = trip.getString("bus")
       const bus = e.app.findRecordById("buses", busId)
       const loc = first("bus_locations", "bus = {:b}", { b: busId })
-      if (!loc) return // belum ada posisi, lewati
+      if (!loc) return
 
       const umur = rute.umurMenit(loc.get("updated"))
       if (umur !== null && umur > MAKS_UMUR_LOKASI_MENIT) return
@@ -326,7 +317,6 @@ routerAdd("GET", "/api/bisin/arrivals", (e) => {
   })
 })
 
-// GET /api/bisin/analytics  (khusus operator)
 routerAdd("GET", "/api/bisin/analytics", (e) => {
   if (e.auth.getString("role") !== "operator") {
     throw new ForbiddenError("Hanya operator yang boleh melihat analitik")

@@ -2,7 +2,6 @@
 migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_1413193342")
 
-  // update field
   collection.fields.addAt(3, new Field({
     "cascadeDelete": false,
     "collectionId": "pbc_2656792838",
@@ -22,7 +21,6 @@ migrate((app) => {
 }, (app) => {
   const collection = app.findCollectionByNameOrId("pbc_1413193342")
 
-  // update field
   collection.fields.addAt(3, new Field({
     "cascadeDelete": false,
     "collectionId": "pbc_2656792838",

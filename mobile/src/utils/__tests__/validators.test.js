@@ -1,6 +1,3 @@
-// Tes untuk aturan validasi form (login dan jumlah turun).
-// Jalankan dengan: npm test
-
 import {
   REPORT_CATEGORIES,
   REPORT_MAX_LENGTH,

@@ -7,10 +7,6 @@ import { LanguageProvider } from '@/context/LanguageContext';
 
 SplashScreen.preventAutoHideAsync();
 
-// Stack utama. Layar dilindungi sesuai status login:
-// - belum login -> hanya bisa membuka "login"
-// - sudah login -> hanya bisa membuka "(tabs)"
-// Saat status berubah, Expo Router otomatis memindahkan pengguna.
 function RootStack() {
   const { user } = useAuth();
 
