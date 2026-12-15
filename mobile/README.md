@@ -25,6 +25,40 @@ Buka menggunakan Expo Go yang kompatibel dengan SDK proyek. Untuk membersihkan c
 npx expo start -c
 ```
 
+## Server yang dipakai
+
+Aplikasi tidak menyimpan API key apa pun; hanya token login pengguna.
+
+| Tujuan | URL |
+|---|---|
+| Backend inti Bis.In (STB) | `https://bisin.stei.fun/api` |
+| Layanan integrasi (OnTime dan DELIGHT TRAVEL) | `https://bisin-integrasi.bisin.workers.dev` |
+
+Dokumentasi backend ada di [`../README.md`](../README.md) dan layanan integrasi di [`../integrasi-worker/README.txt`](../integrasi-worker/README.txt). Tema peta Alfamart/Indomaret dan SPBU membaca OpenStreetMap langsung lewat Overpass API publik.
+
+## Akun demo
+
+Akun ini khusus untuk demo dan penilaian. Data bus dan penumpang di dalamnya adalah data simulasi.
+
+| Peran | Email | Password | Akses |
+|---|---|---|---|
+| Penumpang | `penumpang@gmail.com` | `penumpang123` | Beranda, Peta, Akun |
+| Operator | `operator@gmail.com` | `operator123` | Beranda, Peta, Analitik, Simulator, Akun |
+
+Pendaftaran mandiri ditutup, dan pengguna tidak dapat mengubah perannya sendiri.
+
+## Membangun APK (EAS Build)
+
+APK rilis dibangun dengan profil `preview` pada `eas.json` (paket `com.k01.bisin`):
+
+```bash
+npm install -g eas-cli
+eas login
+eas build --platform android --profile preview
+```
+
+Setelah selesai, unduh APK dari tautan yang diberikan EAS lalu pasang di HP Android. Sebelum membangun, pastikan saklar `USE_MOCK_LOGIN`, `USE_MOCK_BUSES`, `USE_MOCK_SIMULATOR`, `USE_MOCK_MAP`, `USE_MOCK_ANALYTICS`, dan `USE_MOCK_ATTRACTIONS` di `src/services/ApiService.js` bernilai `false` agar aplikasi memakai server sungguhan. (`USE_MOCK` tanpa akhiran hanya dipakai `getFleet`, yang tidak dipanggil layar mana pun.)
+
 ## Struktur penting
 
 ```text

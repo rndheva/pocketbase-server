@@ -53,11 +53,14 @@ Untuk menggunakan API, ada tiga jenis akses:
 
 | Akses | Keterangan |
 |---|---|
-| Publik | Digunakan untuk membaca data bus, rute, halte, okupansi, posisi, dan ETA |
-| API Key | Dibutuhkan untuk mengirim event penumpang dan memperbarui posisi bus |
+| Publik | Digunakan untuk membaca data referensi (rute, halte, bus), okupansi, dan posisi bus |
+| Token login atau API Key | Dibutuhkan untuk melihat kedatangan bus (`/api/bisin/arrivals`). Pengguna memakai token login, kelompok mitra memakai API Key kelompoknya |
+| API Key | Dibutuhkan untuk mengirim event penumpang dan memperbarui posisi bus (atau token login operator) |
 | Operator | Digunakan untuk mengakses analitik dan riwayat aktivitas penumpang |
 
-API Key dikirim melalui header `X-API-Key`, sedangkan token login operator dikirim melalui header `Authorization`.
+API Key dikirim melalui header `X-API-Key`, sedangkan token login dikirim melalui header `Authorization`. Tanpa kredensial yang sesuai, server mengembalikan `401`; pengguna yang bukan operator mendapat `403` pada endpoint operator. Setiap kelompok mitra mendapat satu API Key sendiri yang dapat dinonaktifkan tanpa memengaruhi kelompok lain.
+
+Dokumentasi interaktif (Swagger UI) tersedia di `https://bisin.stei.fun/api/docs`.
 
 API memiliki batas 20 request per detik untuk setiap alamat IP, dengan burst hingga 40 request. Jika melewati batas tersebut, server akan mengembalikan status `429`.
 
@@ -68,12 +71,12 @@ Berikut beberapa endpoint yang tersedia:
 | Method | Endpoint | Akses | Fungsi |
 |---|---|---|---|
 | GET | `/api/health` | Publik | Memeriksa status server |
-| GET | `/api/bisin/arrivals?stop_id=` | Publik | Melihat bus yang akan tiba di halte |
+| GET | `/api/bisin/arrivals?stop_id=` | Token login atau API Key | Melihat bus yang akan tiba di halte |
 | POST | `/api/bisin/events` | API Key | Mencatat aktivitas penumpang |
 | POST | `/api/bisin/location` | API Key | Memperbarui posisi bus |
 | GET | `/api/bisin/analytics` | Operator | Melihat analitik penumpang |
 | GET | `/api/collections/passenger_events/records` | Operator | Melihat riwayat aktivitas penumpang |
-| POST | `/api/collections/users/auth-with-password` | Publik | Login operator |
+| POST | `/api/collections/users/auth-with-password` | Publik | Login pengguna (penumpang atau operator); mengembalikan token |
 
 Data referensi dan status bus juga dapat diakses melalui endpoint collection PocketBase, seperti:
 
@@ -100,10 +103,11 @@ curl BASE/api/health
 **2. Melihat bus yang akan tiba di halte**
 
 ```bash
-curl "BASE/api/bisin/arrivals?stop_id=ID_HALTE"
+curl "BASE/api/bisin/arrivals?stop_id=ID_HALTE" \
+  -H "X-API-Key: KUNCI"
 ```
 
-Response berisi daftar bus, estimasi kedatangan, jarak, dan informasi okupansi.
+Response berisi daftar bus, estimasi kedatangan, jarak, dan informasi okupansi. Tanpa `X-API-Key` (atau token login pengguna di header `Authorization`), server menjawab `401`.
 
 **3. Mencatat penumpang naik**
 
@@ -161,7 +165,12 @@ Kategori yang digunakan:
 | `ramai` | 70% – kurang dari 100% |
 | `penuh` | 100% atau lebih |
 
-Server juga memvalidasi agar jumlah penumpang tidak negatif dan event yang sama tidak diproses dua kali.
+Server juga memvalidasi pada setiap event:
+
+- Jumlah penumpang tidak boleh negatif: penumpang turun melebihi jumlah di bus ditolak.
+- Jumlah penumpang tidak boleh melebihi kapasitas: penumpang naik ke bus yang sudah penuh ditolak dengan status `400` dan pesan `Bus sudah penuh (kapasitas N)`. Persentase tidak pernah melebihi 100%.
+- Event yang sama (`event_id` sama) tidak diproses dua kali; pengiriman ulang dijawab `duplicate: true`.
+- Perubahan okupansi dan pencatatan event disimpan dalam satu transaksi.
 
 ## Menjalankan Proyek
 
@@ -191,7 +200,19 @@ docker compose up -d
 Untuk mengisi data awal dan menjalankan simulasi, tersedia dua script di folder `scripts/`:
 
 - `import_seed.ps1` – memasukkan data awal ke database.
-- `simulate.ps1` – menjalankan simulasi pergerakan bus dan aktivitas penumpang.
+- `simulate.ps1` – menjalankan simulasi pergerakan bus dan aktivitas penumpang. API Key dibaca dari variabel lingkungan `BISIN_API_KEY`.
+
+Skenario simulasi dipilih dengan `-Skenario`: `normal` (bawaan), `jam-sibuk`, `sepi`, `penuh`, `bocor`, atau `campuran` (setiap bus memakai skenario berbeda). Opsi `-UjiPenolakan` menyisipkan kasus uji penolakan: naik saat bus penuh, turun saat bus kosong, dan event ganda. Contoh:
+
+```powershell
+$env:BISIN_API_KEY = "ISI_KUNCI"
+.\scripts\simulate.ps1 -Base https://bisin.stei.fun -Skenario campuran
+```
+
+## Layanan Integrasi dan Aplikasi Mobile
+
+- **Layanan integrasi** (Cloudflare Workers, di luar STB) menggabungkan Bis.In dengan OnTime (Duo Trio) dan DELIGHT TRAVEL (sabeb). Dokumentasi, kesepakatan antarkelompok, dan cara deploy ada di [`integrasi-worker/README.txt`](integrasi-worker/README.txt). URL: `https://bisin-integrasi.bisin.workers.dev`.
+- **Aplikasi mobile** (Expo / React Native) ada di folder [`mobile/`](mobile/); cara menjalankan, membangun APK, dan akun demo (penumpang dan operator) ada di [`mobile/README.md`](mobile/README.md).
 
 ## Catatan
 

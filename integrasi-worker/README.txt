@@ -95,7 +95,7 @@ diterima, misalnya /api/integrasi/atraksi sama dengan /atraksi.
   curl "https://bisin-integrasi.bisin.workers.dev/berangkat-ke-halte?stop_id=ID_HALTE&lat=-6.915&lng=107.608&moda=jalan" \
     -H "Authorization: TOKEN_LOGIN_BISIN"
 
-  curl "https://bisin-integrasi.bisin.workers.dev/berangkat-ke-halte?stop_id=ID_HALTE&lat=-6.915&lng=107.608&moda=motor&tiba=2026-12-12T08:00:00Z" \
+  curl "https://bisin-integrasi.bisin.workers.dev/berangkat-ke-halte?stop_id=ID_HALTE&lat=-6.915&lng=107.608&moda=motor&tiba=WAKTU_TIBA_ISO8601" \
     -H "Authorization: TOKEN_LOGIN_BISIN"
 
 
