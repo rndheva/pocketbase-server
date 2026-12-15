@@ -19,7 +19,48 @@ const SLOW_TIMEOUT_MS = 25000;
 
 const STATUS_FROM_CATEGORY = { lengang: 'low', sedang: 'light', ramai: 'medium', penuh: 'high' };
 
-async function request(path, { timeoutMs = TIMEOUT_MS, baseUrl = BASE_URL, ...options } = {}) {
+const RETRY_DELAY_MS = 800;
+const RETRY_STATUS = [0, 502, 503, 504];
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let onUnauthorized = null;
+export const setUnauthorizedHandler = (handler) => {
+  onUnauthorized = handler || null;
+};
+
+async function request(path, { retries, ...options } = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const attempts = 1 + (retries ?? (method === 'GET' ? 1 : 0));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await requestOnce(path, options);
+    } catch (e) {
+      const retryable = e instanceof ApiError && RETRY_STATUS.includes(e.status);
+      if (attempt >= attempts || !retryable) {
+        if (e instanceof ApiError && e.status === 401 && options.headers?.Authorization && onUnauthorized) {
+          onUnauthorized();
+        }
+        throw e;
+      }
+      await wait(RETRY_DELAY_MS);
+    }
+  }
+}
+
+const lastGood = new Map();
+async function withCache(key, load) {
+  try {
+    const value = await load();
+    lastGood.set(key, value);
+    return value;
+  } catch (e) {
+    const offline = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+    if (offline && lastGood.has(key)) return lastGood.get(key);
+    throw e;
+  }
+}
+
+async function requestOnce(path, { timeoutMs = TIMEOUT_MS, baseUrl = BASE_URL, ...options } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -115,7 +156,8 @@ export async function fetchBuses() {
   });
 }
 
-export const getAnalytics = () => (USE_MOCK_ANALYTICS ? mock.getAnalytics() : fetchAnalytics());
+export const getAnalytics = () =>
+  USE_MOCK_ANALYTICS ? mock.getAnalytics() : withCache('analytics', fetchAnalytics);
 
 export async function fetchAnalytics() {
   let res;
@@ -162,14 +204,15 @@ function toRoute(r) {
   };
 }
 
-export const getRoutes = () => (USE_MOCK_MAP ? mock.getRoutes() : fetchRoutes());
+export const getRoutes = () => (USE_MOCK_MAP ? mock.getRoutes() : withCache('routes', fetchRoutes));
 
 export async function fetchRoutes() {
   const routes = await request('/collections/routes/records?sort=code&perPage=500');
   return routes.items.map(toRoute);
 }
 
-export const getMapRoutes = () => (USE_MOCK_MAP ? mock.getMapRoutes() : fetchMapRoutes());
+export const getMapRoutes = () =>
+  USE_MOCK_MAP ? mock.getMapRoutes() : withCache('mapRoutes', fetchMapRoutes);
 
 export async function fetchMapRoutes() {
   const [routes, routeStops] = await Promise.all([
@@ -354,7 +397,11 @@ export async function fetchAttractions({ lat, lng, category } = {}) {
   const res = await request(`/atraksi?${query}`, {
     timeoutMs: SLOW_TIMEOUT_MS,
     baseUrl: INTEGRASI_URL,
+    retries: 0,
   });
+  if (res.sumber?.delight === 'unavailable' && !res.atraksi?.length) {
+    throw new ApiError(res.pesan || 'Data atraksi dari DELIGHT TRAVEL sedang tidak tersedia. Coba lagi nanti.', 503);
+  }
   return (res.atraksi ?? []).map((p) => ({
     id: String(p.id),
     name: p.nama,
@@ -379,6 +426,7 @@ export async function fetchDeparturePlan(stopId, { lat, lng, mode = 'jalan' } = 
     res = await request(`/berangkat-ke-halte?${query}`, {
       baseUrl: INTEGRASI_URL,
       timeoutMs: SLOW_TIMEOUT_MS,
+      retries: 0,
       headers: authToken ? { Authorization: authToken } : {},
     });
   } catch (e) {
@@ -488,6 +536,7 @@ const ApiService = {
   getThemePlaces,
   postReport,
   setAuthToken,
+  setUnauthorizedHandler,
   postBoarding,
   postAlighting,
 };

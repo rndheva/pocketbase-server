@@ -9,6 +9,7 @@ const id = {
 
   'lang.label': 'Bahasa',
   'common.retry': 'Coba lagi',
+  'common.cancel': 'Batal',
   'common.loadError': 'Gagal memuat. Coba lagi.',
 
   'home.greeting': 'Halo, {name}',
@@ -109,6 +110,7 @@ const id = {
   'login.passwordHint': 'Minimal 6 karakter',
   'login.submit': 'Masuk',
   'login.error': 'Terjadi kesalahan. Coba lagi.',
+  'login.sessionExpired': 'Sesi kamu sudah berakhir. Silakan masuk lagi.',
   'val.emailRequired': 'Email wajib diisi.',
   'val.emailInvalid': 'Format email tidak valid.',
   'val.passRequired': 'Kata sandi wajib diisi.',
@@ -177,6 +179,8 @@ const id = {
   'account.terms': 'Syarat & ketentuan',
   'account.about': 'Tentang bis.in',
   'account.logout': 'Keluar',
+  'account.logoutTitle': 'Keluar dari akun?',
+  'account.logoutBody': 'Kamu perlu masuk lagi untuk memakai Bis.In.',
   'about.version': 'Versi {v}',
 
   'report.intro':
@@ -211,6 +215,7 @@ const en: Record<StringKey, string> = {
 
   'lang.label': 'Language',
   'common.retry': 'Try again',
+  'common.cancel': 'Cancel',
   'common.loadError': 'Could not load. Try again.',
 
   'home.greeting': 'Hello, {name}',
@@ -311,6 +316,7 @@ const en: Record<StringKey, string> = {
   'login.passwordHint': 'At least 6 characters',
   'login.submit': 'Sign in',
   'login.error': 'Something went wrong. Please try again.',
+  'login.sessionExpired': 'Your session has ended. Please sign in again.',
   'val.emailRequired': 'Email is required.',
   'val.emailInvalid': 'Invalid email format.',
   'val.passRequired': 'Password is required.',
@@ -379,6 +385,8 @@ const en: Record<StringKey, string> = {
   'account.terms': 'Terms & conditions',
   'account.about': 'About bis.in',
   'account.logout': 'Sign out',
+  'account.logoutTitle': 'Sign out of your account?',
+  'account.logoutBody': 'You will need to sign in again to use Bis.In.',
   'about.version': 'Version {v}',
 
   'report.intro':

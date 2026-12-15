@@ -21,7 +21,7 @@ import { validateLogin } from '@/utils/validators';
 
 export default function LoginScreen() {
   const theme = useTheme();
-  const { signIn } = useAuth();
+  const { signIn, sessionExpired } = useAuth();
   const { t } = useLanguage();
 
   const [email, setEmail] = useState('');
@@ -96,6 +96,12 @@ export default function LoginScreen() {
             />
             {!!errors.password && <ThemedText style={styles.error}>{errors.password}</ThemedText>}
 
+            {sessionExpired && !serverError && (
+              <View style={styles.noticeBox}>
+                <ThemedText style={styles.noticeText}>{t('login.sessionExpired')}</ThemedText>
+              </View>
+            )}
+
             {!!serverError && (
               <View style={styles.errorBox}>
                 <ThemedText style={styles.errorBoxText}>{serverError}</ThemedText>
@@ -149,6 +155,13 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   errorBoxText: { color: '#B3261E', fontSize: 14, lineHeight: 20 },
+  noticeBox: {
+    backgroundColor: '#FBECC4',
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  noticeText: { color: Brand.goldText, fontSize: 14, lineHeight: 20 },
   button: {
     backgroundColor: Brand.mustard,
     borderRadius: 14,

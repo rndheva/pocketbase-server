@@ -239,8 +239,75 @@ describe('Daftar Bus dari backend (aktif)', () => {
       (url, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('abort')))),
     );
     const result = expect(api.fetchBuses()).rejects.toMatchObject({ message: /terlalu lama/ });
-    await jest.advanceTimersByTimeAsync(10000);
+    await jest.advanceTimersByTimeAsync(10000 + 800 + 10000);
     await result;
+  });
+});
+
+describe('Ketahanan: retry, cache, dan sesi habis', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+  const okRoutes = () =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [{ id: 'r1', code: 'A', name: 'Cicaheum - Cibeureum' }] }),
+    });
+
+  it('GET gagal jaringan sekali lalu berhasil -> dicoba ulang otomatis', async () => {
+    global.fetch = jest
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockImplementation(okRoutes);
+    const routes = await api.getRoutes();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(routes).toHaveLength(1);
+  });
+
+  it('POST tidak dicoba ulang agar data tidak tercatat dua kali', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+    await expect(api.fetchLogin('a@b.co', 'rahasia1')).rejects.toMatchObject({ message: /Tidak bisa terhubung/ });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('daftar rute memakai data terakhir saat server tidak bisa dihubungi', async () => {
+    global.fetch = jest.fn(okRoutes);
+    const first = await api.getRoutes();
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+    await expect(api.getRoutes()).resolves.toEqual(first);
+  });
+
+  it('tanpa data terakhir, kegagalan tetap dilaporkan', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
+    await expect(api.getRoutes()).rejects.toMatchObject({ name: 'ApiError', status: 0 });
+  });
+
+  it('401 pada permintaan bertoken memanggil penangan sesi habis', async () => {
+    const handler = jest.fn();
+    api.setUnauthorizedHandler(handler);
+    api.setAuthToken('jwt-lama');
+    global.fetch = jest.fn(async () => ({ ok: false, status: 401, json: async () => ({ message: 'x' }) }));
+    await expect(api.fetchAnalytics()).rejects.toMatchObject({ status: 401 });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('atraksi: DELIGHT tidak tersedia -> ApiError dengan pesan dari layanan integrasi', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        atraksi: [],
+        sumber: { delight: 'unavailable' },
+        pesan: 'Daftar atraksi dari DELIGHT TRAVEL sedang tidak tersedia',
+      }),
+    }));
+    await expect(api.fetchAttractions({ lat: -6.9, lng: 107.6 })).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 503,
+      message: /DELIGHT TRAVEL sedang tidak tersedia/,
+    });
   });
 });
 
@@ -429,6 +496,7 @@ describe('Simulator ke backend (operator, aktif)', () => {
     api.setAuthToken('t');
     global.fetch = jest.fn().mockRejectedValue(new TypeError('Network request failed'));
     await expect(api.fetchBoarding('b1', 's1')).rejects.toMatchObject({ message: /Tidak bisa terhubung/ });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   });
 });
 
@@ -604,6 +672,7 @@ describe('Peta dari backend (aktif)', () => {
     global.fetch = jest.fn(async () => reply(null, 502));
     await expect(api.getMapRoutes()).rejects.toMatchObject({ name: 'ApiError', status: 502 });
     await expect(api.getBusPositions()).rejects.toMatchObject({ name: 'ApiError', status: 502 });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   });
 });
 

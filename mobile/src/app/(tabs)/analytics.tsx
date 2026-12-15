@@ -16,7 +16,7 @@ type HourRow = { hour: number; boardings: number; alightings: number };
 type Data = { stops: Stop[]; corridors: Corridor[]; hours: HourRow[] };
 
 const COLOR_BOARD = Brand.mustard;
-const COLOR_ALIGHT = '#E8A200';
+const COLOR_ALIGHT = Brand.charcoal;
 
 function errorMessage(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback;
@@ -82,8 +82,10 @@ function CorridorsSection({ corridors }: { corridors: Corridor[] }) {
       {corridors.map((c) => (
         <View key={c.route_id} style={styles.item}>
           <View style={styles.row}>
-            <ThemedText type="smallBold">{c.name || t('analytics.route', { r: c.route_id })}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="smallBold" style={styles.routeName}>
+              {c.name || t('analytics.route', { r: c.route_id })}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.busiest}>
               {t('analytics.busiest', { s: c.busiest_stop })}
             </ThemedText>
           </View>
@@ -229,6 +231,8 @@ const styles = StyleSheet.create({
   section: { borderRadius: 20, padding: Spacing.four, gap: Spacing.three, borderWidth: 1, borderColor: '#E9DFC8', backgroundColor: '#FFFFFF', shadowColor: '#463711', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   item: { gap: Spacing.one },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
+  routeName: { flexShrink: 1 },
+  busiest: { flexShrink: 1, textAlign: 'right' },
   barTrack: { height: 10, borderRadius: 8, overflow: 'hidden' },
   barFill: { height: 10, borderRadius: 8 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
