@@ -1,61 +1,56 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-const FADE_IN_MS = 600;
-const HOLD_MS = 700;
-const FADE_OUT_MS = 400;
+const HOLD_MS = 1400;
+const FADE_OUT_MS = 450;
+const ZOOM_MS = HOLD_MS + FADE_OUT_MS;
 
 export function AnimatedSplashOverlay() {
   const [visible, setVisible] = useState(true);
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.8)).current;
-  const overlayOpacity = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    const animation = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: FADE_IN_MS,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.spring(logoScale, {
-          toValue: 1,
-          friction: 6,
-          tension: 70,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.delay(HOLD_MS),
-      Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: FADE_OUT_MS,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
-    animation.start(({ finished }) => {
-      if (finished) setVisible(false);
-    });
-    return () => animation.stop();
-  }, [logoOpacity, logoScale, overlayOpacity]);
+  const [anim] = useState(() => ({ overlay: new Animated.Value(1), zoom: new Animated.Value(0) }));
+  const started = useRef(false);
 
   if (!visible) return null;
 
+  function start() {
+    if (started.current) return;
+    started.current = true;
+    SplashScreen.hideAsync()
+      .catch(() => {})
+      .finally(() => {
+        Animated.timing(anim.zoom, {
+          toValue: 1,
+          duration: ZOOM_MS,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }).start();
+        Animated.sequence([
+          Animated.delay(HOLD_MS),
+          Animated.timing(anim.overlay, {
+            toValue: 0,
+            duration: FADE_OUT_MS,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]).start(({ finished }) => {
+          if (finished) setVisible(false);
+        });
+      });
+  }
+
+  const scale = anim.zoom.interpolate({ inputRange: [0, 1], outputRange: [1.06, 1] });
+
   return (
-    <Animated.View
-      onLayout={() => {
-        SplashScreen.hideAsync();
-      }}
-      style={[styles.splashOverlay, { opacity: overlayOpacity }]}>
-      <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}>
+    <Animated.View pointerEvents="none" style={[styles.splashOverlay, { opacity: anim.overlay }]}>
+      <Animated.View style={[styles.splashFill, { transform: [{ scale }] }]}>
         <Image
-          source={require('@/assets/images/splash-icon.png')}
-          style={styles.splashImage}
-          contentFit="contain"
+          source={require('@/assets/images/splash-bg.png')}
+          style={styles.splashFill}
+          contentFit="cover"
+          onLoad={start}
+          onError={start}
           accessibilityLabel="bis.in"
         />
       </Animated.View>
@@ -79,11 +74,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: '#F7F3E9',
-    alignItems: 'center',
-    justifyContent: 'center',
     zIndex: 1000,
   },
-  splashImage: { width: 148, height: 148 },
+  splashFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   iconContainer: { alignItems: 'center', justifyContent: 'center', width: 128, height: 128 },
   iconImage: { width: 112, height: 112 },
 });

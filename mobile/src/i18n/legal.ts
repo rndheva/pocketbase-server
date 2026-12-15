@@ -16,7 +16,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Lokasi',
-        body: 'Aplikasi dapat memakai lokasimu untuk menunjukkan posisimu di peta dan tempat di sekitarmu. Koordinat dapat dikirim ke layanan mitra (DELIGHT Travel dan OnTime) hanya untuk mencari tempat atau kondisi di sekitarmu. Server bis.in tidak menyimpan riwayat lokasimu.',
+        body: 'Aplikasi dapat memakai lokasimu untuk menunjukkan posisimu di peta dan tempat di sekitarmu. Koordinat dapat dikirim ke layanan mitra (DELIGHT Travel dan OnTime) hanya untuk mencari tempat di sekitarmu dan menghitung waktu perjalanan ke halte. Server bis.in tidak menyimpan riwayat lokasimu.',
       },
       {
         heading: 'Data keterisian bus',
@@ -50,7 +50,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Layanan pihak ketiga',
-        body: 'Peta memakai data OpenStreetMap contributors dan OpenFreeMap. Tempat sekitar berasal dari DELIGHT Travel dan kondisi jalan dari OnTime. Penggunaannya tunduk pada ketentuan masing-masing penyedia.',
+        body: 'Peta memakai data OpenStreetMap contributors dan OpenFreeMap. Tempat sekitar berasal dari DELIGHT Travel dan waktu perjalanan ke halte dari OnTime. Penggunaannya tunduk pada ketentuan masing-masing penyedia.',
       },
     ],
     about: [
@@ -64,7 +64,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Sumber data dan peta',
-        body: 'Peta: OpenStreetMap contributors, OpenFreeMap, OpenMapTiles. Jalur rute dihitung dengan OSRM dari data OpenStreetMap. Tempat sekitar: DELIGHT Travel. Kondisi jalan: OnTime. Data bus adalah simulasi.',
+        body: 'Peta: OpenStreetMap contributors, OpenFreeMap, OpenMapTiles. Jalur rute dihitung dengan OSRM dari data OpenStreetMap. Tempat sekitar: DELIGHT Travel. Waktu perjalanan ke halte: OnTime. Data bus adalah simulasi.',
       },
     ],
   },
@@ -80,7 +80,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Location',
-        body: 'The app can use your location to show where you are on the map and places around you. Coordinates may be sent to partner services (DELIGHT Travel and OnTime) only to look up places or conditions around you. The bis.in server does not keep your location history.',
+        body: 'The app can use your location to show where you are on the map and places around you. Coordinates may be sent to partner services (DELIGHT Travel and OnTime) only to look up places around you and to estimate your travel time to a stop. The bis.in server does not keep your location history.',
       },
       {
         heading: 'Bus occupancy data',
@@ -114,7 +114,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Third-party services',
-        body: 'The map uses data from OpenStreetMap contributors and OpenFreeMap. Nearby places come from DELIGHT Travel and road conditions from OnTime. Their use is subject to each provider\'s own terms.',
+        body: 'The map uses data from OpenStreetMap contributors and OpenFreeMap. Nearby places come from DELIGHT Travel and travel times to stops from OnTime. Their use is subject to each provider\'s own terms.',
       },
     ],
     about: [
@@ -128,7 +128,7 @@ export const LEGAL: Record<Lang, LegalPages> = {
       },
       {
         heading: 'Data and map sources',
-        body: 'Map: OpenStreetMap contributors, OpenFreeMap, OpenMapTiles. Route paths were computed with OSRM from OpenStreetMap data. Nearby places: DELIGHT Travel. Road conditions: OnTime. Bus data is simulated.',
+        body: 'Map: OpenStreetMap contributors, OpenFreeMap, OpenMapTiles. Route paths were computed with OSRM from OpenStreetMap data. Nearby places: DELIGHT Travel. Travel time to stops: OnTime. Bus data is simulated.',
       },
     ],
   },

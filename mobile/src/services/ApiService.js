@@ -419,9 +419,6 @@ export const getThemePlaces = (theme, center = {}) =>
   USE_MOCK_ATTRACTIONS ? mock.getThemePlaces(theme) : fetchThemePlaces(theme, center);
 
 export async function fetchThemePlaces(theme, center = {}) {
-  if (theme === 'traffic') {
-    throw new ApiError('Data macet & banjir belum tersedia (menunggu API OnTime).', 503);
-  }
   const lat = center.lat ?? DEFAULT_CENTER.lat;
   const lng = center.lng ?? DEFAULT_CENTER.lng;
   if (!OVERPASS_FILTERS[theme]) {
@@ -487,6 +484,7 @@ const ApiService = {
   getFleet,
   getDeviceSetup,
   getAttractions,
+  getDeparturePlan,
   getThemePlaces,
   postReport,
   setAuthToken,

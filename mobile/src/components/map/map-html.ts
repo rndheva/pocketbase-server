@@ -184,11 +184,23 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 6], 'line-opacity': 0.95 } });
 
+    var SKX = 111320 * Math.cos(-6.9 * Math.PI / 180), SKY = 110540;
+    function snapStop(s, path) {
+      var px = s.lng * SKX, py = s.lat * SKY, best = null;
+      for (var i = 0; i < path.length - 1; i++) {
+        var ax = path[i][1] * SKX, ay = path[i][0] * SKY;
+        var dx = path[i + 1][1] * SKX - ax, dy = path[i + 1][0] * SKY - ay, len2 = dx * dx + dy * dy;
+        var t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+        var x = ax + t * dx, y = ay + t * dy, d = Math.hypot(px - x, py - y);
+        if (!best || d < best.d) best = { d: d, x: x, y: y };
+      }
+      return best && best.d < 400 ? [best.x / SKX, best.y / SKY] : [s.lng, s.lat];
+    }
     var stopFeatures = [];
     ROUTES.forEach(function (r) {
       r.stops.forEach(function (s) {
         stopFeatures.push({ type: 'Feature', properties: { id: s.id, name: s.name, route_id: r.route_id, color: r.color },
-          geometry: { type: 'Point', coordinates: [s.lng, s.lat] } });
+          geometry: { type: 'Point', coordinates: snapStop(s, r.path || []) } });
       });
     });
     var stopCanvas = document.createElement('canvas');
@@ -214,12 +226,12 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true };
     var labelPaint = { 'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 1.5 };
     map.addLayer({ id: 'stop-all', type: 'symbol', source: 'stops', minzoom: 13,
-      layout: { 'icon-image': 'stop-marker', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.28, 16, 0.42],
+      layout: { 'icon-image': 'stop-marker', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 0.95],
         'icon-allow-overlap': false, 'icon-ignore-placement': false } });
     map.addLayer({ id: 'stop-all-label', type: 'symbol', source: 'stops', minzoom: 14.5,
       layout: labelLayout, paint: labelPaint });
     map.addLayer({ id: 'stop-marker-selected', type: 'symbol', source: 'stops',
-      layout: { 'icon-image': 'stop-marker', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.34, 16, 0.48],
+      layout: { 'icon-image': 'stop-marker', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 14, 0.85, 16, 1.05],
         'icon-allow-overlap': true, 'icon-ignore-placement': true } });
     map.addLayer({ id: 'stop-label', type: 'symbol', source: 'stops', minzoom: 13.5,
       layout: labelLayout, paint: labelPaint });

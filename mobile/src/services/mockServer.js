@@ -273,7 +273,6 @@ const MOCK_SERVICE_PLACES = [
 
 export async function getThemePlaces(theme) {
   await wait(400);
-  if (theme === 'traffic') throw new ApiError('Data macet & banjir belum tersedia.', 503);
   const pool = [...MOCK_ATTRACTIONS, ...MOCK_SERVICE_PLACES];
   return pool.filter((p) => p.category === theme).map((p) => ({ ...p }));
 }
