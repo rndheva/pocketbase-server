@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } from './map-html';
 
 export function LeafletMap(props: LeafletMapProps) {
-  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset, places, onPlacePress } =
+  const { routes, selectedRouteId, buses, myLocation, centerKey, focus, onStopPress, topInset, bottomInset, places, onPlacePress } =
     props;
   const frame = useRef<HTMLIFrameElement>(null);
   const lastCenterKey = useRef(0);
@@ -45,6 +45,10 @@ export function LeafletMap(props: LeafletMapProps) {
     send({ type: 'me', position: myLocation, center });
   }, [myLocation, centerKey, send]);
 
+  useEffect(() => {
+    if (focus) send({ type: 'focus', position: focus });
+  }, [focus, send]);
+
   return (
     <iframe
       ref={frame}
@@ -56,6 +60,7 @@ export function LeafletMap(props: LeafletMapProps) {
         send({ type: 'buses', buses });
         send({ type: 'places', places });
         if (myLocation) send({ type: 'me', position: myLocation, center: false });
+        if (focus) send({ type: 'focus', position: focus });
       }}
     />
   );

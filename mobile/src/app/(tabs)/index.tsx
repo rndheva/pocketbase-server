@@ -19,6 +19,8 @@ type Attraction = {
   name: string;
   category: string;
   distance_m: number;
+  lat: number;
+  lng: number;
   nearest_stop?: string | null;
 };
 
@@ -65,9 +67,10 @@ function RouteTile({ route }: { route: RouteItem }) {
   );
 }
 
-function AttractionCard({ place }: { place: Attraction }) {
+function AttractionCard({ place, onPress }: { place: Attraction; onPress: () => void }) {
   const { t, tOr } = useLanguage();
   return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
     <ThemedView type="backgroundElement" style={styles.placeCard}>
       <ThemedText type="smallBold" numberOfLines={2}>
         {place.name}
@@ -81,7 +84,11 @@ function AttractionCard({ place }: { place: Attraction }) {
           {t('home.nearStop', { s: place.nearest_stop })}
         </ThemedText>
       )}
+      <ThemedText type="small" style={styles.placeLink}>
+        {t('home.viewOnMap')}
+      </ThemedText>
     </ThemedView>
+    </Pressable>
   );
 }
 
@@ -264,9 +271,6 @@ export default function HomeScreen() {
 
           <View style={styles.section}>
             <ThemedText style={styles.sectionTitle}>{t('home.attractions')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('home.attractions.sub')}
-            </ThemedText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.placeRow}>
               {ATTRACTION_CATEGORIES.map((c) => (
                 <Pressable
@@ -303,17 +307,34 @@ export default function HomeScreen() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.placeRow}>
                 {places.map((p) => (
-                  <AttractionCard key={p.id} place={p} />
+                  <AttractionCard
+                    key={p.id}
+                    place={p}
+                    onPress={() =>
+                      router.navigate({
+                        pathname: '/map',
+                        params: {
+                          placeId: p.id,
+                          placeName: p.name,
+                          placeCategory: p.category,
+                          placeLat: String(p.lat),
+                          placeLng: String(p.lng),
+                          placeDistance: String(p.distance_m),
+                          ts: String(Date.now()),
+                        },
+                      })
+                    }
+                  />
                 ))}
               </ScrollView>
             )}
+            <ThemedText themeColor="textSecondary" style={styles.credit}>
+              © OpenStreetMap
+            </ThemedText>
           </View>
 
           <View style={styles.section}>
             <ThemedText style={styles.sectionTitle}>{t('home.themeMap')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('home.themeMap.sub')}
-            </ThemedText>
             <View style={styles.chipRow}>
               {THEMES.map((theme_) => (
                 <Pressable
@@ -464,6 +485,8 @@ const styles = StyleSheet.create({
   codeText: { color: '#ffffff' },
 
   placeRow: { gap: Spacing.three },
+  placeLink: { color: Brand.goldText, fontWeight: '800' },
+  credit: { fontSize: 10, lineHeight: 14 },
   placeCard: { width: 176, minHeight: 112, borderRadius: 20, padding: Spacing.three, gap: Spacing.two, borderWidth: 1, borderColor: '#EEE5D3', shadowColor: '#4A3A17', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

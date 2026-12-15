@@ -28,7 +28,8 @@ export type MapCommand =
   | { type: 'buses'; buses: BusPosition[] }
   | { type: 'select'; routeId: string | null }
   | { type: 'me'; position: LatLng; center: boolean }
-  | { type: 'places'; places: Place[] };
+  | { type: 'places'; places: Place[] }
+  | { type: 'focus'; position: LatLng };
 export type MapMessage = { type: 'stop' | 'place'; id: string };
 
 export const STATUS_COLOR: Record<BusStatus, string> = {
@@ -51,6 +52,7 @@ export type LeafletMapProps = MapOptions & {
   buses: BusPosition[];
   myLocation: LatLng | null;
   centerKey: number;
+  focus?: (LatLng & { key: string }) | null;
   onStopPress: (stopId: string) => void;
   places: Place[];
   onPlacePress: (placeId: string) => void;
@@ -87,7 +89,7 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     color: #fff; font: 700 11px/15px -apple-system, Roboto, sans-serif; border: 2px solid #fff;
     border-left: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
   .hide-bus .bus { display: none; }
-  .me { width: 16px; height: 16px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff;
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff;
     box-shadow: 0 0 0 10px rgba(26,115,232,.18), 0 1px 3px rgba(0,0,0,.3); }
 </style>
 </head>
@@ -112,7 +114,7 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     else if (window.parent !== window) window.parent.postMessage(text, '*');
   }
 
-  var state = { selected: null, buses: [], me: null, places: [] };
+  var state = { selected: null, buses: [], me: null, places: [], focus: null };
   window.__cmd = function (msg) {
     try {
       if (!msg) return;
@@ -120,6 +122,7 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
       else if (msg.type === 'select') { state.selected = msg.routeId; if (ready) applySelect(true); }
       else if (msg.type === 'places') { state.places = msg.places || []; if (ready) drawPlaces(); }
       else if (msg.type === 'me') { state.me = msg.position; if (ready) drawMe(msg.center); }
+      else if (msg.type === 'focus') { state.focus = msg.position; if (ready) focusOn(); }
     } catch (e) {}
   };
   window.addEventListener('message', function (e) {
@@ -270,7 +273,12 @@ export function buildMapHtml(routes: MapRoute[], options: MapOptions) {
     drawBuses();
     drawPlaces();
     if (state.me) drawMe(false);
+    if (state.focus) focusOn();
   });
+
+  function focusOn() {
+    map.easeTo({ center: [state.focus.lng, state.focus.lat], zoom: 16, padding: PADDING, duration: 600 });
+  }
 
   function applySelect(animate) {
     var id = state.selected;
