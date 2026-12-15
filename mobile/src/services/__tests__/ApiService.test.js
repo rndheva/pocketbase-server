@@ -800,12 +800,6 @@ describe('Peta tematik', () => {
     await expect(api.getThemePlaces('minimarket')).rejects.toMatchObject({ status: 503 });
   });
 
-  it('macet & banjir belum tersedia (OnTime), tanpa memanggil jaringan', async () => {
-    global.fetch = jest.fn();
-    await expect(api.getThemePlaces('traffic')).rejects.toThrow('OnTime');
-    expect(global.fetch).not.toHaveBeenCalled();
-  });
-
   it('mode contoh punya titik untuk tema minimarket', async () => {
     const places = await mockServer.getThemePlaces('minimarket');
     expect(places.length).toBeGreaterThan(0);

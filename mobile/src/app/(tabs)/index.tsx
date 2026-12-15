@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -24,7 +24,7 @@ type Attraction = {
 
 const ATTRACTION_CATEGORIES = [null, 'budaya', 'alam', 'kuliner', 'hiburan', 'belanja'] as const;
 
-const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu'];
 
 function formatDistance(meters: number) {
   return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
@@ -100,6 +100,8 @@ export default function HomeScreen() {
   const [places, setPlaces] = useState<Attraction[]>([]);
   const [placesLoading, setPlacesLoading] = useState(true);
   const [placesError, setPlacesError] = useState('');
+  const [needLocation, setNeedLocation] = useState(false);
+  const [locationBlocked, setLocationBlocked] = useState(false);
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -116,13 +118,20 @@ export default function HomeScreen() {
 
   const loadPlaces = useCallback(async () => {
     try {
-      let coords: { lat?: number; lng?: number } = {};
-      try {
-        const perm = await Location.getForegroundPermissionsAsync();
-        const last = perm.granted ? await Location.getLastKnownPositionAsync() : null;
-        if (last) coords = { lat: last.coords.latitude, lng: last.coords.longitude };
-      } catch {
+      let perm = await Location.getForegroundPermissionsAsync();
+      if (!perm.granted && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted) {
+        setPlaces([]);
+        setNeedLocation(true);
+        setLocationBlocked(!perm.canAskAgain);
+        setPlacesError('');
+        return;
       }
+      setNeedLocation(false);
+      const pos =
+        (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000 })) ??
+        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setPlaces(await getAttractions({ ...coords, category }));
       setPlacesError('');
     } catch (e) {
@@ -160,6 +169,11 @@ export default function HomeScreen() {
     setPlacesError('');
     setPlacesLoading(true);
     loadPlaces();
+  }
+
+  function allowLocation() {
+    if (locationBlocked) Linking.openSettings();
+    else retryPlaces();
   }
 
   const retryButton = (onPress: () => void) => (
@@ -274,6 +288,15 @@ export default function HomeScreen() {
               <View style={styles.center}>
                 <ThemedText style={styles.errorText}>{placesError}</ThemedText>
                 {retryButton(retryPlaces)}
+              </View>
+            ) : needLocation ? (
+              <View style={styles.center}>
+                <ThemedText themeColor="textSecondary">{t('home.needLoc')}</ThemedText>
+                <Pressable onPress={allowLocation} style={styles.retry}>
+                  <ThemedText style={styles.retryText}>
+                    {locationBlocked ? t('home.openSettings') : t('home.allowLoc')}
+                  </ThemedText>
+                </Pressable>
               </View>
             ) : places.length === 0 ? (
               <ThemedText themeColor="textSecondary">{t('home.attractions.empty')}</ThemedText>

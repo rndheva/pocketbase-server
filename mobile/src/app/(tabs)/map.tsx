@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DeparturePlan } from '@/components/departure-plan';
 import { LeafletMap } from '@/components/map/leaflet-map';
+import { SwipeDownSheet } from '@/components/swipe-down-sheet';
 import {
   STATUS_COLOR,
   type BusPosition,
@@ -28,7 +29,7 @@ import {
   getThemePlaces,
 } from '@/services/ApiService';
 
-const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu', 'traffic'];
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu'];
 const POLL_MS = 5000;
 const BAR_HEIGHT = 52;
 const BLUE = Brand.mustard;
@@ -103,10 +104,22 @@ function ArrivalRow({ item, route }: { item: Arrival; route?: Route }) {
 export default function MapScreen() {
   const colors = useTheme();
   const { t, tOr } = useLanguage();
-  const { route: routeParam, theme: themeParam, ts } = useLocalSearchParams<{
+  const {
+    route: routeParam,
+    theme: themeParam,
+    ts,
+    navigate,
+    stopId: navStopId,
+    userLat,
+    userLng,
+  } = useLocalSearchParams<{
     route?: string;
     theme?: string;
     ts?: string;
+    navigate?: string;
+    stopId?: string;
+    userLat?: string;
+    userLng?: string;
   }>();
   const insets = useSafeAreaInsets();
   const bottomUi = insets.bottom + BottomTabInset;
@@ -181,6 +194,25 @@ export default function MapScreen() {
       setStop(null);
       setPickerOpen(false);
       setSelected(routeParam ?? null);
+    }
+  }
+  const navKey = navigate === '1' && navStopId ? `${navStopId}|${ts ?? ''}` : '';
+  const [appliedNavKey, setAppliedNavKey] = useState('');
+  if (navKey && navKey !== appliedNavKey && mapRoutes.length > 0) {
+    setAppliedNavKey(navKey);
+    const lat = Number(userLat);
+    const lng = Number(userLng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      setMyLocation({ lat, lng });
+      setCenterKey((k) => k + 1);
+    }
+    const destination = mapRoutes.flatMap((r) => r.stops).find((s) => s.id === navStopId);
+    if (destination) {
+      setPlaceSel(null);
+      setStop(destination);
+      setArrivals([]);
+      setArrError('');
+      setArrLoading(true);
     }
   }
 
@@ -318,6 +350,9 @@ export default function MapScreen() {
       clearInterval(timer);
     };
   }, [stop, t]);
+
+  const closeStop = useCallback(() => setStop(null), []);
+  const closePlace = useCallback(() => setPlaceSel(null), []);
 
   if (loading) {
     return (
@@ -462,7 +497,10 @@ export default function MapScreen() {
         )}
 
         {placeSel && !stop && (
-          <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
+          <SwipeDownSheet
+            onClose={closePlace}
+            style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}
+            header={
             <View style={styles.sheetHeader}>
               <View style={styles.flex}>
                 <ThemedText type="smallBold">{placeSel.name}</ThemedText>
@@ -473,18 +511,22 @@ export default function MapScreen() {
                     : ''}
                 </ThemedText>
               </View>
-              <Pressable onPress={() => setPlaceSel(null)} hitSlop={12}>
+              <Pressable onPress={closePlace} hitSlop={12}>
                 <ThemedText type="smallBold" style={styles.close}>
                   {t('map.close')}
                 </ThemedText>
               </Pressable>
             </View>
-          </ThemedView>
+            }
+          />
         )}
 
         {stop && (
-          <ThemedView style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}>
-            <View style={[styles.grabber, { backgroundColor: colors.backgroundSelected }]} />
+          <SwipeDownSheet
+            key={stop.id}
+            onClose={closeStop}
+            style={[styles.sheet, { paddingBottom: bottomUi + Spacing.three }]}
+            header={
             <View style={styles.sheetHeader}>
               <View style={styles.flex}>
                 <ThemedText type="smallBold">{t('map.arrival')}</ThemedText>
@@ -492,30 +534,33 @@ export default function MapScreen() {
                   {stop.name}
                 </ThemedText>
               </View>
-              <Pressable onPress={() => setStop(null)} hitSlop={12}>
+              <Pressable onPress={closeStop} hitSlop={12}>
                 <ThemedText type="smallBold" style={styles.close}>
                   {t('map.close')}
                 </ThemedText>
               </Pressable>
             </View>
+            }>
 
             <FlatList
               data={arrLoading || arrError ? [] : arrivals}
               keyExtractor={(a) => `${a.route_id}-${a.bus_id}`}
-              ListHeaderComponent={
-                <DeparturePlan
-                  key={stop.id}
-                  stopId={stop.id}
-                  myLocation={myLocation}
-                  colorOf={(id) => routes.find((r) => r.route_id === id)?.color ?? Brand.grey}
-                />
-              }
               renderItem={({ item }) => (
                 <ArrivalRow item={item} route={routes.find((r) => r.route_id === item.route_id)} />
               )}
               ItemSeparatorComponent={() => (
                 <View style={[styles.separator, { backgroundColor: colors.backgroundSelected }]} />
               )}
+              ListFooterComponent={
+                <View style={styles.planGap}>
+                  <DeparturePlan
+                    key={stop.id}
+                    stopId={stop.id}
+                    myLocation={myLocation}
+                    colorOf={(id) => routes.find((r) => r.route_id === id)?.color ?? Brand.grey}
+                  />
+                </View>
+              }
               ListEmptyComponent={
                 arrLoading ? (
                   <ActivityIndicator style={styles.sheetState} />
@@ -528,7 +573,7 @@ export default function MapScreen() {
                 )
               }
             />
-          </ThemedView>
+          </SwipeDownSheet>
         )}
       </View>
     </ThemedView>
@@ -668,7 +713,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     ...shadow,
   },
-  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: Spacing.two },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two },
   close: { color: Brand.grey },
   sheetState: { marginVertical: Spacing.four, textAlign: 'center' },
@@ -696,4 +740,5 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 12, lineHeight: 18, fontWeight: 600 },
   eta: { fontSize: 16 },
   separator: { height: StyleSheet.hairlineWidth },
+  planGap: { marginTop: Spacing.three },
 });
