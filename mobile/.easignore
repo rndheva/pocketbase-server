@@ -43,8 +43,4 @@ example
 /android
 
 # Tidak ikut dikirim ke server build EAS
-CLAUDE.md
-CLAUDE.local.md
-AGENTS.md
-.claude/
 .vscode/

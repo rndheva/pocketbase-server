@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { setAuthToken } from '@/services/ApiService';
+import { setAuthToken, setUnauthorizedHandler } from '@/services/ApiService';
 
 export type Role = 'penumpang' | 'operator';
 
@@ -12,6 +12,7 @@ type AuthValue = {
   token: string | null;
   photoUri: string | null;
   setPhotoUri: (uri: string | null) => void;
+  sessionExpired: boolean;
   signIn: (session: Session) => void;
   signOut: () => void;
 };
@@ -21,6 +22,17 @@ const AuthContext = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthToken(null);
+      setPhotoUri(null);
+      setSession(null);
+      setSessionExpired(true);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -28,8 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: session?.token ?? null,
       photoUri,
       setPhotoUri,
+      sessionExpired,
       signIn: (s: Session) => {
         setAuthToken(s.token);
+        setSessionExpired(false);
         setSession(s);
       },
       signOut: () => {
@@ -38,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null);
       },
     }),
-    [session, photoUri],
+    [session, photoUri, sessionExpired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

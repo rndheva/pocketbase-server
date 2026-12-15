@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LanguageToggle } from '@/components/language-toggle';
@@ -117,7 +117,16 @@ export default function AccountScreen() {
           </ThemedView>
 
           <Pressable
-            onPress={signOut}
+            onPress={() => {
+              if (Platform.OS === 'web') {
+                signOut();
+                return;
+              }
+              Alert.alert(t('account.logoutTitle'), t('account.logoutBody'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('account.logout'), style: 'destructive', onPress: signOut },
+              ]);
+            }}
             style={({ pressed }) => [styles.logout, pressed && styles.pressed]}>
             <ThemedText style={styles.logoutText}>{t('account.logout')}</ThemedText>
           </Pressable>
