@@ -91,6 +91,9 @@ routerAdd("POST", "/api/bisin/events", (e) => {
     let current = occ.getInt("current")
     if (jenis === "board") {
       current += jumlah
+      if (current > capacity) {
+        throw new BadRequestError("bus sudah penuh (kapasitas " + capacity + ")")
+      }
     } else {
       if (current <= 0) {
         throw new BadRequestError("tidak ada penumpang di bus, turun ditolak")
