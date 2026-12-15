@@ -31,6 +31,7 @@ import {
 
 const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu'];
 const POLL_MS = 5000;
+const NO_PLACES: Place[] = [];
 const BAR_HEIGHT = 52;
 const BLUE = Brand.mustard;
 const GREEN = Brand.charcoal;
@@ -112,6 +113,12 @@ export default function MapScreen() {
     stopId: navStopId,
     userLat,
     userLng,
+    placeId,
+    placeName,
+    placeCategory,
+    placeLat,
+    placeLng,
+    placeDistance,
   } = useLocalSearchParams<{
     route?: string;
     theme?: string;
@@ -120,6 +127,12 @@ export default function MapScreen() {
     stopId?: string;
     userLat?: string;
     userLng?: string;
+    placeId?: string;
+    placeName?: string;
+    placeCategory?: string;
+    placeLat?: string;
+    placeLng?: string;
+    placeDistance?: string;
   }>();
   const insets = useSafeAreaInsets();
   const bottomUi = insets.bottom + BottomTabInset;
@@ -153,6 +166,8 @@ export default function MapScreen() {
   const [loadedTheme, setLoadedTheme] = useState<string | null>(null);
   const [themeError, setThemeError] = useState('');
   const [placeSel, setPlaceSel] = useState<Place | null>(null);
+  const [homePlace, setHomePlace] = useState<Place | null>(null);
+  const [focus, setFocus] = useState<(LatLng & { key: string }) | null>(null);
   const themeLoading = theme !== null && loadedTheme !== theme;
 
   const selectedRoute = routes.find((r) => r.route_id === selected);
@@ -182,8 +197,34 @@ export default function MapScreen() {
   const [appliedKey, setAppliedKey] = useState('');
   const themeKey = themeParam ? `${themeParam}|${ts ?? ''}` : '';
   const [appliedThemeKey, setAppliedThemeKey] = useState('');
+  const placeKey = placeId ? `${placeId}|${ts ?? ''}` : '';
+  const [appliedPlaceKey, setAppliedPlaceKey] = useState('');
+  if (placeKey && placeKey !== appliedPlaceKey && mapRoutes.length > 0) {
+    setAppliedPlaceKey(placeKey);
+    const lat = Number(placeLat);
+    const lng = Number(placeLng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      const distance = Number(placeDistance);
+      const target: Place = {
+        id: String(placeId),
+        name: placeName ?? '',
+        category: placeCategory ?? 'lainnya',
+        lat,
+        lng,
+        distance_m: placeDistance && Number.isFinite(distance) ? distance : undefined,
+      };
+      setStop(null);
+      setPickerOpen(false);
+      setTheme(null);
+      setHomePlace(target);
+      setPlaceSel(target);
+      setFocus({ lat, lng, key: placeKey });
+    }
+  }
   if (themeKey && themeKey !== appliedThemeKey) {
     setAppliedThemeKey(themeKey);
+    setHomePlace(null);
+    setFocus(null);
     setTheme(themeParam ?? null);
     setPlaceSel(null);
     setThemeError('');
@@ -242,17 +283,19 @@ export default function MapScreen() {
     setPickerOpen(false);
     setPlaceSel(null);
     setThemeError('');
+    setHomePlace(null);
+    setFocus(null);
     setTheme(c === theme ? null : c);
   }
 
   const handlePlacePress = useCallback(
     (placeId: string) => {
-      const found = places.find((p) => p.id === placeId);
+      const found = homePlace?.id === placeId ? homePlace : places.find((p) => p.id === placeId);
       if (!found) return;
       setStop(null);
       setPlaceSel(found);
     },
-    [places],
+    [places, homePlace],
   );
 
   useEffect(() => {
@@ -312,7 +355,25 @@ export default function MapScreen() {
   }
 
   useEffect(() => {
+    let active = true;
+    const showMe = (p: Location.LocationObject) => {
+      if (active) setMyLocation({ lat: p.coords.latitude, lng: p.coords.longitude });
+    };
+    (async () => {
+      let perm = await Location.getForegroundPermissionsAsync();
+      if (!perm.granted && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted || !active) return;
+      const last = await Location.getLastKnownPositionAsync();
+      if (last) showMe(last);
+      const subscription = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.Balanced, distanceInterval: 15 },
+        showMe,
+      );
+      if (!active || watchRef.current) subscription.remove();
+      else watchRef.current = subscription;
+    })().catch(() => {});
     return () => {
+      active = false;
       watchRef.current?.remove();
       watchRef.current = null;
     };
@@ -379,7 +440,7 @@ export default function MapScreen() {
     );
   }
 
-  const shownPlaces = theme && loadedTheme === theme ? places : [];
+  const shownPlaces = theme ? (loadedTheme === theme ? places : NO_PLACES) : homePlace ? [homePlace] : NO_PLACES;
   const notice =
     themeError ||
     (theme && !themeLoading && shownPlaces.length === 0 ? t('map.noPlaces') : '') ||
@@ -395,6 +456,7 @@ export default function MapScreen() {
           buses={buses}
           myLocation={myLocation}
           centerKey={centerKey}
+          focus={focus}
           onStopPress={handleStopPress}
           places={shownPlaces}
           onPlacePress={handlePlacePress}

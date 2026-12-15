@@ -5,7 +5,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { buildMapHtml, parseMapMessage, type LeafletMapProps, type MapCommand } from './map-html';
 
 export function LeafletMap(props: LeafletMapProps) {
-  const { routes, selectedRouteId, buses, myLocation, centerKey, onStopPress, topInset, bottomInset, places, onPlacePress } =
+  const { routes, selectedRouteId, buses, myLocation, centerKey, focus, onStopPress, topInset, bottomInset, places, onPlacePress } =
     props;
   const ref = useRef<WebView<object>>(null);
   const loaded = useRef(false);
@@ -40,6 +40,10 @@ export function LeafletMap(props: LeafletMapProps) {
     send({ type: 'me', position: myLocation, center });
   }, [myLocation, centerKey, send]);
 
+  useEffect(() => {
+    if (focus) send({ type: 'focus', position: focus });
+  }, [focus, send]);
+
   return (
     <WebView<object>
       ref={ref}
@@ -55,6 +59,7 @@ export function LeafletMap(props: LeafletMapProps) {
         send({ type: 'buses', buses });
         send({ type: 'places', places });
         if (myLocation) send({ type: 'me', position: myLocation, center: false });
+        if (focus) send({ type: 'focus', position: focus });
       }}
       onMessage={(e: WebViewMessageEvent) => {
         const msg = parseMapMessage(e.nativeEvent.data);
