@@ -29,7 +29,7 @@ import {
   getThemePlaces,
 } from '@/services/ApiService';
 
-const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu'];
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja'];
 const POLL_MS = 5000;
 const NO_PLACES: Place[] = [];
 const BAR_HEIGHT = 52;
@@ -495,6 +495,29 @@ export default function MapScreen() {
           </Pressable>
         </View>
 
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.themeBar, { top: belowBar - Spacing.one }]}
+          contentContainerStyle={styles.themeRow}>
+          {THEMES.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => chooseTheme(c)}
+              style={[styles.themeChip, c === theme && styles.themeChipActive]}>
+              <ThemedText style={[styles.themeChipText, c === theme && styles.themeChipTextActive]}>
+                {t(`category.${c}` as 'category.budaya')}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {pickerOpen && (
+          <Pressable
+            onPress={() => setPickerOpen(false)}
+            style={styles.backdrop}
+            accessibilityLabel={t('map.close')}
+          />
+        )}
         {pickerOpen && (
           <View style={[styles.card, styles.dropdown, { top: belowBar }]}>
             <Pressable
@@ -522,22 +545,6 @@ export default function MapScreen() {
           </View>
         )}
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.themeBar, { top: belowBar - Spacing.one }]}
-          contentContainerStyle={styles.themeRow}>
-          {THEMES.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => chooseTheme(c)}
-              style={[styles.themeChip, c === theme && styles.themeChipActive]}>
-              <ThemedText style={[styles.themeChipText, c === theme && styles.themeChipTextActive]}>
-                {t(`category.${c}` as 'category.budaya')}
-              </ThemedText>
-            </Pressable>
-          ))}
-        </ScrollView>
         {themeLoading && (
           <View style={[styles.banner, styles.loadingBanner, { top: belowBar + 44 }]} pointerEvents="none">
             <ThemedText style={styles.loadingText}>{t('map.themeLoading')}</ThemedText>
@@ -715,7 +722,10 @@ const styles = StyleSheet.create({
     left: Spacing.three,
     right: Spacing.three,
     paddingVertical: Spacing.one,
+    zIndex: 30,
+    elevation: 16,
   },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 },
   dropdownItem: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -155,8 +155,6 @@ const id = {
   'category.kuliner': 'Kuliner',
   'category.hiburan': 'Hiburan',
   'category.belanja': 'Belanja',
-  'category.minimarket': 'Alfamart & Indomaret',
-  'category.spbu': 'SPBU',
 
   'region.kota': 'Kota',
   'region.utara': 'Utara',
@@ -359,8 +357,6 @@ const en: Record<StringKey, string> = {
   'category.kuliner': 'Food',
   'category.hiburan': 'Entertainment',
   'category.belanja': 'Shopping',
-  'category.minimarket': 'Alfamart & Indomaret',
-  'category.spbu': 'Gas station',
 
   'region.kota': 'City',
   'region.utara': 'North',
