@@ -846,32 +846,9 @@ describe('Peta tematik', () => {
     expect(places[0]).toMatchObject({ id: 'n1', name: 'Museum', category: 'budaya' });
   });
 
-  it('SPBU dari OpenStreetMap (Overpass), terdekat dulu, tanpa duplikat', async () => {
-    global.fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        elements: [
-          { type: 'node', id: 2, lat: -6.93, lon: 107.61, tags: { name: 'SPBU Jauh' } },
-          { type: 'way', id: 3, center: { lat: -6.9216, lon: 107.6072 }, tags: { amenity: 'fuel' } },
-          { type: 'way', id: 3, center: { lat: -6.9216, lon: 107.6072 }, tags: { amenity: 'fuel' } },
-        ],
-      }),
-    }));
-    const places = await api.getThemePlaces('spbu');
-    expect(global.fetch.mock.calls[0][0]).toContain('overpass');
-    expect(places.map((p) => p.id)).toEqual(['way3', 'node2']);
-    expect(places[0].name).toBe('SPBU');
-  });
-
-  it('Overpass gagal di semua alamat -> pesan jelas', async () => {
-    global.fetch = jest.fn(async () => ({ ok: false, status: 429, json: async () => null }));
-    await expect(api.getThemePlaces('minimarket')).rejects.toMatchObject({ status: 503 });
-  });
-
-  it('mode contoh punya titik untuk tema minimarket', async () => {
-    const places = await mockServer.getThemePlaces('minimarket');
-    expect(places.length).toBeGreaterThan(0);
+  it('mode contoh hanya mengembalikan tempat sesuai tema', async () => {
+    const places = await mockServer.getThemePlaces('budaya');
+    expect(places.every((p) => p.category === 'budaya')).toBe(true);
   });
 });
 

@@ -265,16 +265,9 @@ export async function getAttractions(category = null) {
   }));
 }
 
-const MOCK_SERVICE_PLACES = [
-  { id: 'm1', name: 'Alfamart Braga', category: 'minimarket', distance_m: 300, lat: -6.9172, lng: 107.6091 },
-  { id: 'm2', name: 'Indomaret Asia Afrika', category: 'minimarket', distance_m: 520, lat: -6.9213, lng: 107.6093 },
-  { id: 'g1', name: 'SPBU Pertamina Merdeka', category: 'spbu', distance_m: 900, lat: -6.9139, lng: 107.6107 },
-];
-
 export async function getThemePlaces(theme) {
   await wait(400);
-  const pool = [...MOCK_ATTRACTIONS, ...MOCK_SERVICE_PLACES];
-  return pool.filter((p) => p.category === theme).map((p) => ({ ...p }));
+  return MOCK_ATTRACTIONS.filter((p) => p.category === theme).map((p) => ({ ...p }));
 }
 
 const MOCK_REPORTS = [];

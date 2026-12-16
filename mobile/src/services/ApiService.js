@@ -454,69 +454,13 @@ export async function fetchDeparturePlan(stopId, { lat, lng, mode = 'jalan' } = 
   };
 }
 
-const OVERPASS_URLS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-];
-const OVERPASS_FILTERS = {
-  minimarket: ['["brand"~"Alfamart|Indomaret"]', '["name"~"Alfamart|Indomaret"]'],
-  spbu: ['["amenity"="fuel"]'],
-};
-
 export const getThemePlaces = (theme, center = {}) =>
   USE_MOCK_ATTRACTIONS ? mock.getThemePlaces(theme) : fetchThemePlaces(theme, center);
 
 export async function fetchThemePlaces(theme, center = {}) {
   const lat = center.lat ?? DEFAULT_CENTER.lat;
   const lng = center.lng ?? DEFAULT_CENTER.lng;
-  if (!OVERPASS_FILTERS[theme]) {
-    return (await fetchAttractions({ lat, lng, category: theme })).map((p) => ({ ...p }));
-  }
-  const around = `(around:3000,${lat},${lng})`;
-  const query = `[out:json][timeout:15];(${OVERPASS_FILTERS[theme].map((f) => `nwr${around}${f};`).join('')});out center 60;`;
-  let data = null;
-  for (const url of OVERPASS_URLS) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(url, {
-        method: 'POST',
-        body: `data=${encodeURIComponent(query)}`,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timer));
-      const body = res.ok ? await res.json().catch(() => null) : null;
-      if (body && Array.isArray(body.elements)) {
-        data = body;
-        break;
-      }
-    } catch {
-    }
-  }
-  if (!data) throw new ApiError('Data OpenStreetMap belum bisa dimuat. Coba lagi nanti.', 503);
-  const rad = (d) => (d * Math.PI) / 180;
-  const meters = (aLat, aLng, bLat, bLng) =>
-    6371000 * 2 * Math.asin(Math.sqrt(Math.sin(rad(bLat - aLat) / 2) ** 2 +
-      Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2));
-  const seen = new Set();
-  return data.elements
-    .map((el) => {
-      const pLat = el.lat ?? el.center?.lat;
-      const pLng = el.lon ?? el.center?.lon;
-      if (typeof pLat !== 'number' || typeof pLng !== 'number') return null;
-      const tags = el.tags ?? {};
-      const fallback = theme === 'spbu' ? 'SPBU' : 'Minimarket';
-      return {
-        id: `${el.type}${el.id}`,
-        name: tags.name || tags.brand || fallback,
-        category: theme,
-        lat: pLat,
-        lng: pLng,
-        distance_m: Math.round(meters(lat, lng, pLat, pLng)),
-      };
-    })
-    .filter((p) => p && !seen.has(p.id) && seen.add(p.id))
-    .sort((a, b) => a.distance_m - b.distance_m);
+  return fetchAttractions({ lat, lng, category: theme });
 }
 
 export const postReport = (data) => mock.postReport(data);

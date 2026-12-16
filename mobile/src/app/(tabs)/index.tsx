@@ -26,7 +26,7 @@ type Attraction = {
 
 const ATTRACTION_CATEGORIES = [null, 'budaya', 'alam', 'kuliner', 'hiburan', 'belanja'] as const;
 
-const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja', 'minimarket', 'spbu'];
+const THEMES = ['budaya', 'alam', 'kuliner', 'hiburan', 'belanja'];
 
 function formatDistance(meters: number) {
   return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;

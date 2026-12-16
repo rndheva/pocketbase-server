@@ -34,7 +34,7 @@ Aplikasi tidak menyimpan API key apa pun; hanya token login pengguna.
 | Backend inti Bis.In (STB) | `https://bisin.stei.fun/api` |
 | Layanan integrasi (OnTime dan DELIGHT TRAVEL) | `https://bisin-integrasi.bisin.workers.dev` |
 
-Dokumentasi backend ada di [`../README.md`](../README.md) dan layanan integrasi di [`../integrasi-worker/README.txt`](../integrasi-worker/README.txt). Tema peta Alfamart/Indomaret dan SPBU membaca OpenStreetMap langsung lewat Overpass API publik.
+Dokumentasi backend ada di [`../README.md`](../README.md) dan layanan integrasi di [`../integrasi-worker/README.txt`](../integrasi-worker/README.txt).
 
 ## Akun demo
 
