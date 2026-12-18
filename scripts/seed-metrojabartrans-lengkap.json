@@ -1,0 +1,1227 @@
+{
+  "sumber": "Data rute dan halte: (c) OpenStreetMap contributors (ODbL) dan Transport for Bandung (transportforbandung.org). Posisi dan penumpang bus adalah simulasi.",
+  "routes": [
+    {
+      "code": "K1",
+      "name": "Koridor 1: Leuwipanjang - Soreang",
+      "color": "#00A64F",
+      "wilayah": "selatan"
+    },
+    {
+      "code": "K2",
+      "name": "Koridor 2: Alun-alun Bandung - Kota Baru Parahyangan",
+      "color": "#ED1C24",
+      "wilayah": "kota"
+    },
+    {
+      "code": "K3",
+      "name": "Koridor 3: Baleendah - BEC",
+      "color": "#8E44AD",
+      "wilayah": "selatan"
+    },
+    {
+      "code": "K4",
+      "name": "Koridor 4: Leuwipanjang - Dago",
+      "color": "#1E88E5",
+      "wilayah": "utara"
+    },
+    {
+      "code": "K5",
+      "name": "Koridor 5: Dipatiukur - Jatinangor",
+      "color": "#EC008C",
+      "wilayah": "timur"
+    },
+    {
+      "code": "K6",
+      "name": "Koridor 6: Leuwipanjang - Majalaya",
+      "color": "#F59E0B",
+      "wilayah": "timur"
+    }
+  ],
+  "stops": [
+    {
+      "name": "Terminal Leuwipanjang",
+      "latitude": -6.945857,
+      "longitude": 107.593264
+    },
+    {
+      "name": "Hotel Grand Pasundan",
+      "latitude": -6.936068,
+      "longitude": 107.593421
+    },
+    {
+      "name": "Bumi Kopo Kencana",
+      "latitude": -6.933574,
+      "longitude": 107.590527
+    },
+    {
+      "name": "Festival Citylink",
+      "latitude": -6.929118,
+      "longitude": 107.587262
+    },
+    {
+      "name": "Simpang Pasir Koja",
+      "latitude": -6.927051,
+      "longitude": 107.584956
+    },
+    {
+      "name": "SPBU Pasir Koja",
+      "latitude": -6.929212,
+      "longitude": 107.579322
+    },
+    {
+      "name": "Hotel Soreang",
+      "latitude": -7.014126,
+      "longitude": 107.530968
+    },
+    {
+      "name": "Mall Pelayanan Publik",
+      "latitude": -7.020685,
+      "longitude": 107.529232
+    },
+    {
+      "name": "Plaza Pemkab Bandung",
+      "latitude": -7.023404,
+      "longitude": 107.530341
+    },
+    {
+      "name": "Simpang Desa Soreang",
+      "latitude": -7.02879,
+      "longitude": 107.528774
+    },
+    {
+      "name": "Pasar Ikan Modern",
+      "latitude": -7.03069,
+      "longitude": 107.540623
+    },
+    {
+      "name": "Alun-alun Bandung",
+      "latitude": -6.921135,
+      "longitude": 107.607131
+    },
+    {
+      "name": "KEB Hana Bank",
+      "latitude": -6.920535,
+      "longitude": 107.602068
+    },
+    {
+      "name": "GKI Anugerah",
+      "latitude": -6.92,
+      "longitude": 107.597519
+    },
+    {
+      "name": "Mayapada Tower",
+      "latitude": -6.919306,
+      "longitude": 107.591735
+    },
+    {
+      "name": "Toko Ambon",
+      "latitude": -6.918561,
+      "longitude": 107.585524
+    },
+    {
+      "name": "Kemenag Kanwil Jabar",
+      "latitude": -6.917602,
+      "longitude": 107.577114
+    },
+    {
+      "name": "Optik Krida",
+      "latitude": -6.91556,
+      "longitude": 107.572055
+    },
+    {
+      "name": "Sudirman 3",
+      "latitude": -6.9115,
+      "longitude": 107.569633
+    },
+    {
+      "name": "Kebon Kopi",
+      "latitude": -6.906306,
+      "longitude": 107.566488
+    },
+    {
+      "name": "SMAN 13 Bandung",
+      "latitude": -6.903398,
+      "longitude": 107.564728
+    },
+    {
+      "name": "Cilembar",
+      "latitude": -6.892335,
+      "longitude": 107.558
+    },
+    {
+      "name": "RS Mitra Kasih",
+      "latitude": -6.883741,
+      "longitude": 107.552847
+    },
+    {
+      "name": "RSUD Cibabat",
+      "latitude": -6.87964,
+      "longitude": 107.550337
+    },
+    {
+      "name": "SMPN 6 Cimahi",
+      "latitude": -6.877277,
+      "longitude": 107.545229
+    },
+    {
+      "name": "Gedung 4",
+      "latitude": -6.879934,
+      "longitude": 107.541704
+    },
+    {
+      "name": "Buana",
+      "latitude": -6.875993,
+      "longitude": 107.540676
+    },
+    {
+      "name": "PLN Cisangkan",
+      "latitude": -6.870459,
+      "longitude": 107.536488
+    },
+    {
+      "name": "Ranca Belut",
+      "latitude": -6.868779,
+      "longitude": 107.531878
+    },
+    {
+      "name": "Padasuka Indah",
+      "latitude": -6.868419,
+      "longitude": 107.526072
+    },
+    {
+      "name": "Masjid Ar Ridwan",
+      "latitude": -6.867629,
+      "longitude": 107.519126
+    },
+    {
+      "name": "RS IMC",
+      "latitude": -6.86342,
+      "longitude": 107.510049
+    },
+    {
+      "name": "RS Karisma Cimareme",
+      "latitude": -6.863002,
+      "longitude": 107.502934
+    },
+    {
+      "name": "STEI LPPM",
+      "latitude": -6.857486,
+      "longitude": 107.498673
+    },
+    {
+      "name": "Bale Pare",
+      "latitude": -6.85672,
+      "longitude": 107.490127
+    },
+    {
+      "name": "Tatar Wangsakerta",
+      "latitude": -6.861244,
+      "longitude": 107.481578
+    },
+    {
+      "name": "Parahyangan Utara",
+      "latitude": -6.865168,
+      "longitude": 107.478284
+    },
+    {
+      "name": "Tatar Pitaloka (Parahyangan Selatan)",
+      "latitude": -6.866546,
+      "longitude": 107.4738
+    },
+    {
+      "name": "IKEA Kota Baru Parahyangan",
+      "latitude": -6.866351,
+      "longitude": 107.46681
+    },
+    {
+      "name": "Baleendah",
+      "latitude": -7.006706,
+      "longitude": 107.626137
+    },
+    {
+      "name": "Masjid Al-Amanah",
+      "latitude": -7.00596,
+      "longitude": 107.628714
+    },
+    {
+      "name": "Matahari Land",
+      "latitude": -7.004034,
+      "longitude": 107.63126
+    },
+    {
+      "name": "Masjid Jami' Baitul Huda",
+      "latitude": -7.000212,
+      "longitude": 107.631875
+    },
+    {
+      "name": "Bubur Ayam H. Amid",
+      "latitude": -6.994695,
+      "longitude": 107.630811
+    },
+    {
+      "name": "Borma Bojongsoang",
+      "latitude": -6.984586,
+      "longitude": 107.633094
+    },
+    {
+      "name": "SD Negeri Lengkong",
+      "latitude": -6.976396,
+      "longitude": 107.635213
+    },
+    {
+      "name": "Puskesmas Bojongsoang",
+      "latitude": -6.967621,
+      "longitude": 107.637471
+    },
+    {
+      "name": "Bluebird",
+      "latitude": -6.957683,
+      "longitude": 107.639516
+    },
+    {
+      "name": "Pasar Kordon",
+      "latitude": -6.95419,
+      "longitude": 107.638942
+    },
+    {
+      "name": "JAPNAS",
+      "latitude": -6.951202,
+      "longitude": 107.636476
+    },
+    {
+      "name": "Medal Sekarwangi",
+      "latitude": -6.948437,
+      "longitude": 107.632314
+    },
+    {
+      "name": "Bangunan Mart",
+      "latitude": -6.949425,
+      "longitude": 107.628141
+    },
+    {
+      "name": "LPKIA",
+      "latitude": -6.949501,
+      "longitude": 107.624223
+    },
+    {
+      "name": "PT LEN Industri",
+      "latitude": -6.949093,
+      "longitude": 107.619035
+    },
+    {
+      "name": "PLN UP3 Bandung",
+      "latitude": -6.948588,
+      "longitude": 107.612094
+    },
+    {
+      "name": "TK Kemala Bhayangkari",
+      "latitude": -6.945374,
+      "longitude": 107.608407
+    },
+    {
+      "name": "Sekolah Ganesha",
+      "latitude": -6.939069,
+      "longitude": 107.606302
+    },
+    {
+      "name": "Taman Tegalega 3",
+      "latitude": -6.936555,
+      "longitude": 107.606297
+    },
+    {
+      "name": "SDN Moh. Toha",
+      "latitude": -6.930134,
+      "longitude": 107.606839
+    },
+    {
+      "name": "ITC Kebon Kalapa",
+      "latitude": -6.926726,
+      "longitude": 107.605974
+    },
+    {
+      "name": "Grand Yogya Kepatihan",
+      "latitude": -6.923852,
+      "longitude": 107.606273
+    },
+    {
+      "name": "Banceuy",
+      "latitude": -6.918712,
+      "longitude": 107.60664
+    },
+    {
+      "name": "Stasiun Timur",
+      "latitude": -6.915357,
+      "longitude": 107.604546
+    },
+    {
+      "name": "Stasiun Bandung",
+      "latitude": -6.912595,
+      "longitude": 107.60293
+    },
+    {
+      "name": "SMAN 6 Bandung",
+      "latitude": -6.91141,
+      "longitude": 107.597919
+    },
+    {
+      "name": "SDN Pajajaran",
+      "latitude": -6.906865,
+      "longitude": 107.600048
+    },
+    {
+      "name": "STHB",
+      "latitude": -6.906229,
+      "longitude": 107.604405
+    },
+    {
+      "name": "Pasar Kembang Wastukencana",
+      "latitude": -6.904894,
+      "longitude": 107.607265
+    },
+    {
+      "name": "Bandung Electronic Center",
+      "latitude": -6.908146,
+      "longitude": 107.609374
+    },
+    {
+      "name": "Rumah Sakit Immanuel",
+      "latitude": -6.937227,
+      "longitude": 107.595652
+    },
+    {
+      "name": "Taman Tegallega",
+      "latitude": -6.936506,
+      "longitude": 107.60306
+    },
+    {
+      "name": "Pintu Masuk Terminal Tegallega",
+      "latitude": -6.933852,
+      "longitude": 107.602458
+    },
+    {
+      "name": "Astana Anyar RSIA Kota Bandung",
+      "latitude": -6.929398,
+      "longitude": 107.600717
+    },
+    {
+      "name": "Stasiun Hall",
+      "latitude": -6.916157,
+      "longitude": 107.602436
+    },
+    {
+      "name": "SMK Negeri 1 Bandung",
+      "latitude": -6.913003,
+      "longitude": 107.609045
+    },
+    {
+      "name": "Riau XL",
+      "latitude": -6.906854,
+      "longitude": 107.609617
+    },
+    {
+      "name": "Hotel The-One-O-One",
+      "latitude": -6.906459,
+      "longitude": 107.61058
+    },
+    {
+      "name": "Taman Radio",
+      "latitude": -6.902504,
+      "longitude": 107.611542
+    },
+    {
+      "name": "Kartikasari",
+      "latitude": -6.897515,
+      "longitude": 107.61281
+    },
+    {
+      "name": "Rumah Sakit Santo Borromeus",
+      "latitude": -6.894468,
+      "longitude": 107.612966
+    },
+    {
+      "name": "Masjid Baiturrahman",
+      "latitude": -6.886627,
+      "longitude": 107.614967
+    },
+    {
+      "name": "Dipatiukur",
+      "latitude": -6.892305,
+      "longitude": 107.617776
+    },
+    {
+      "name": "UNPAD Dipatiukur",
+      "latitude": -6.893457,
+      "longitude": 107.618041
+    },
+    {
+      "name": "ITB Ganesha",
+      "latitude": -6.893348,
+      "longitude": 107.609567
+    },
+    {
+      "name": "Dispora Kota Bandung",
+      "latitude": -6.896386,
+      "longitude": 107.609553
+    },
+    {
+      "name": "Mahawarman",
+      "latitude": -6.899019,
+      "longitude": 107.616359
+    },
+    {
+      "name": "Lapangan Gasibu",
+      "latitude": -6.901174,
+      "longitude": 107.619919
+    },
+    {
+      "name": "PUSDAI",
+      "latitude": -6.901066,
+      "longitude": 107.624188
+    },
+    {
+      "name": "SMPN 14 Bandung (Lapangan Supratman A)",
+      "latitude": -6.908066,
+      "longitude": 107.630116
+    },
+    {
+      "name": "Taman Pramuka",
+      "latitude": -6.910647,
+      "longitude": 107.627477
+    },
+    {
+      "name": "Hotel Grand Tebu",
+      "latitude": -6.913429,
+      "longitude": 107.629108
+    },
+    {
+      "name": "Bandung Creative Hub",
+      "latitude": -6.918362,
+      "longitude": 107.631346
+    },
+    {
+      "name": "Hotel Horison",
+      "latitude": -6.934335,
+      "longitude": 107.625289
+    },
+    {
+      "name": "Muhammad Toha 1 (PT INTI A)",
+      "latitude": -6.939027,
+      "longitude": 107.606289
+    },
+    {
+      "name": "Simpang By Pass Soekarno Hatta",
+      "latitude": -6.947373,
+      "longitude": 107.609086
+    },
+    {
+      "name": "SPBU Moh. Toha",
+      "latitude": -6.954618,
+      "longitude": 107.611517
+    },
+    {
+      "name": "Cileunyi",
+      "latitude": -6.94106,
+      "longitude": 107.754185
+    },
+    {
+      "name": "IPDN",
+      "latitude": -6.935634,
+      "longitude": 107.765202
+    },
+    {
+      "name": "ITB Jatinangor",
+      "latitude": -6.934048,
+      "longitude": 107.768873
+    },
+    {
+      "name": "UNPAD Jatinangor",
+      "latitude": -6.932323,
+      "longitude": 107.773276
+    },
+    {
+      "name": "SDN Babakan Tarogong",
+      "latitude": -6.938487,
+      "longitude": 107.594148
+    },
+    {
+      "name": "Muara",
+      "latitude": -6.937153,
+      "longitude": 107.602033
+    },
+    {
+      "name": "Palasari Radio",
+      "latitude": -6.974206,
+      "longitude": 107.618145
+    },
+    {
+      "name": "Zipur Dayeuhkolot",
+      "latitude": -6.98618,
+      "longitude": 107.624845
+    },
+    {
+      "name": "Griya Bandung Asri",
+      "latitude": -6.985729,
+      "longitude": 107.632866
+    },
+    {
+      "name": "Pasar Baleendah",
+      "latitude": -6.998968,
+      "longitude": 107.631622
+    },
+    {
+      "name": "Bumi Siliwangi",
+      "latitude": -7.010002,
+      "longitude": 107.639722
+    },
+    {
+      "name": "Terminal Ciparay",
+      "latitude": -7.035733,
+      "longitude": 107.713347
+    },
+    {
+      "name": "Terminal Majalaya",
+      "latitude": -7.047737,
+      "longitude": 107.760185
+    }
+  ],
+  "route_stops": [
+    {
+      "route": "K1",
+      "stop": "Terminal Leuwipanjang",
+      "sequence": 1
+    },
+    {
+      "route": "K1",
+      "stop": "Hotel Grand Pasundan",
+      "sequence": 2
+    },
+    {
+      "route": "K1",
+      "stop": "Bumi Kopo Kencana",
+      "sequence": 3
+    },
+    {
+      "route": "K1",
+      "stop": "Festival Citylink",
+      "sequence": 4
+    },
+    {
+      "route": "K1",
+      "stop": "Simpang Pasir Koja",
+      "sequence": 5
+    },
+    {
+      "route": "K1",
+      "stop": "SPBU Pasir Koja",
+      "sequence": 6
+    },
+    {
+      "route": "K1",
+      "stop": "Hotel Soreang",
+      "sequence": 7
+    },
+    {
+      "route": "K1",
+      "stop": "Mall Pelayanan Publik",
+      "sequence": 8
+    },
+    {
+      "route": "K1",
+      "stop": "Plaza Pemkab Bandung",
+      "sequence": 9
+    },
+    {
+      "route": "K1",
+      "stop": "Simpang Desa Soreang",
+      "sequence": 10
+    },
+    {
+      "route": "K1",
+      "stop": "Pasar Ikan Modern",
+      "sequence": 11
+    },
+    {
+      "route": "K2",
+      "stop": "Alun-alun Bandung",
+      "sequence": 1
+    },
+    {
+      "route": "K2",
+      "stop": "KEB Hana Bank",
+      "sequence": 2
+    },
+    {
+      "route": "K2",
+      "stop": "GKI Anugerah",
+      "sequence": 3
+    },
+    {
+      "route": "K2",
+      "stop": "Mayapada Tower",
+      "sequence": 4
+    },
+    {
+      "route": "K2",
+      "stop": "Toko Ambon",
+      "sequence": 5
+    },
+    {
+      "route": "K2",
+      "stop": "Kemenag Kanwil Jabar",
+      "sequence": 6
+    },
+    {
+      "route": "K2",
+      "stop": "Optik Krida",
+      "sequence": 7
+    },
+    {
+      "route": "K2",
+      "stop": "Sudirman 3",
+      "sequence": 8
+    },
+    {
+      "route": "K2",
+      "stop": "Kebon Kopi",
+      "sequence": 9
+    },
+    {
+      "route": "K2",
+      "stop": "SMAN 13 Bandung",
+      "sequence": 10
+    },
+    {
+      "route": "K2",
+      "stop": "Cilembar",
+      "sequence": 11
+    },
+    {
+      "route": "K2",
+      "stop": "RS Mitra Kasih",
+      "sequence": 12
+    },
+    {
+      "route": "K2",
+      "stop": "RSUD Cibabat",
+      "sequence": 13
+    },
+    {
+      "route": "K2",
+      "stop": "SMPN 6 Cimahi",
+      "sequence": 14
+    },
+    {
+      "route": "K2",
+      "stop": "Gedung 4",
+      "sequence": 15
+    },
+    {
+      "route": "K2",
+      "stop": "Buana",
+      "sequence": 16
+    },
+    {
+      "route": "K2",
+      "stop": "PLN Cisangkan",
+      "sequence": 17
+    },
+    {
+      "route": "K2",
+      "stop": "Ranca Belut",
+      "sequence": 18
+    },
+    {
+      "route": "K2",
+      "stop": "Padasuka Indah",
+      "sequence": 19
+    },
+    {
+      "route": "K2",
+      "stop": "Masjid Ar Ridwan",
+      "sequence": 20
+    },
+    {
+      "route": "K2",
+      "stop": "RS IMC",
+      "sequence": 21
+    },
+    {
+      "route": "K2",
+      "stop": "RS Karisma Cimareme",
+      "sequence": 22
+    },
+    {
+      "route": "K2",
+      "stop": "STEI LPPM",
+      "sequence": 23
+    },
+    {
+      "route": "K2",
+      "stop": "Bale Pare",
+      "sequence": 24
+    },
+    {
+      "route": "K2",
+      "stop": "Tatar Wangsakerta",
+      "sequence": 25
+    },
+    {
+      "route": "K2",
+      "stop": "Parahyangan Utara",
+      "sequence": 26
+    },
+    {
+      "route": "K2",
+      "stop": "Tatar Pitaloka (Parahyangan Selatan)",
+      "sequence": 27
+    },
+    {
+      "route": "K2",
+      "stop": "IKEA Kota Baru Parahyangan",
+      "sequence": 28
+    },
+    {
+      "route": "K3",
+      "stop": "Baleendah",
+      "sequence": 1
+    },
+    {
+      "route": "K3",
+      "stop": "Masjid Al-Amanah",
+      "sequence": 2
+    },
+    {
+      "route": "K3",
+      "stop": "Matahari Land",
+      "sequence": 3
+    },
+    {
+      "route": "K3",
+      "stop": "Masjid Jami' Baitul Huda",
+      "sequence": 4
+    },
+    {
+      "route": "K3",
+      "stop": "Bubur Ayam H. Amid",
+      "sequence": 5
+    },
+    {
+      "route": "K3",
+      "stop": "Borma Bojongsoang",
+      "sequence": 6
+    },
+    {
+      "route": "K3",
+      "stop": "SD Negeri Lengkong",
+      "sequence": 7
+    },
+    {
+      "route": "K3",
+      "stop": "Puskesmas Bojongsoang",
+      "sequence": 8
+    },
+    {
+      "route": "K3",
+      "stop": "Bluebird",
+      "sequence": 9
+    },
+    {
+      "route": "K3",
+      "stop": "Pasar Kordon",
+      "sequence": 10
+    },
+    {
+      "route": "K3",
+      "stop": "JAPNAS",
+      "sequence": 11
+    },
+    {
+      "route": "K3",
+      "stop": "Medal Sekarwangi",
+      "sequence": 12
+    },
+    {
+      "route": "K3",
+      "stop": "Bangunan Mart",
+      "sequence": 13
+    },
+    {
+      "route": "K3",
+      "stop": "LPKIA",
+      "sequence": 14
+    },
+    {
+      "route": "K3",
+      "stop": "PT LEN Industri",
+      "sequence": 15
+    },
+    {
+      "route": "K3",
+      "stop": "PLN UP3 Bandung",
+      "sequence": 16
+    },
+    {
+      "route": "K3",
+      "stop": "TK Kemala Bhayangkari",
+      "sequence": 17
+    },
+    {
+      "route": "K3",
+      "stop": "Sekolah Ganesha",
+      "sequence": 18
+    },
+    {
+      "route": "K3",
+      "stop": "Taman Tegalega 3",
+      "sequence": 19
+    },
+    {
+      "route": "K3",
+      "stop": "SDN Moh. Toha",
+      "sequence": 20
+    },
+    {
+      "route": "K3",
+      "stop": "ITC Kebon Kalapa",
+      "sequence": 21
+    },
+    {
+      "route": "K3",
+      "stop": "Grand Yogya Kepatihan",
+      "sequence": 22
+    },
+    {
+      "route": "K3",
+      "stop": "Alun-alun Bandung",
+      "sequence": 23
+    },
+    {
+      "route": "K3",
+      "stop": "Banceuy",
+      "sequence": 24
+    },
+    {
+      "route": "K3",
+      "stop": "Stasiun Timur",
+      "sequence": 25
+    },
+    {
+      "route": "K3",
+      "stop": "Stasiun Bandung",
+      "sequence": 26
+    },
+    {
+      "route": "K3",
+      "stop": "SMAN 6 Bandung",
+      "sequence": 27
+    },
+    {
+      "route": "K3",
+      "stop": "SDN Pajajaran",
+      "sequence": 28
+    },
+    {
+      "route": "K3",
+      "stop": "STHB",
+      "sequence": 29
+    },
+    {
+      "route": "K3",
+      "stop": "Pasar Kembang Wastukencana",
+      "sequence": 30
+    },
+    {
+      "route": "K3",
+      "stop": "Bandung Electronic Center",
+      "sequence": 31
+    },
+    {
+      "route": "K4",
+      "stop": "Terminal Leuwipanjang",
+      "sequence": 1
+    },
+    {
+      "route": "K4",
+      "stop": "Rumah Sakit Immanuel",
+      "sequence": 2
+    },
+    {
+      "route": "K4",
+      "stop": "Taman Tegallega",
+      "sequence": 3
+    },
+    {
+      "route": "K4",
+      "stop": "Pintu Masuk Terminal Tegallega",
+      "sequence": 4
+    },
+    {
+      "route": "K4",
+      "stop": "Astana Anyar RSIA Kota Bandung",
+      "sequence": 5
+    },
+    {
+      "route": "K4",
+      "stop": "Stasiun Hall",
+      "sequence": 6
+    },
+    {
+      "route": "K4",
+      "stop": "SMK Negeri 1 Bandung",
+      "sequence": 7
+    },
+    {
+      "route": "K4",
+      "stop": "STHB",
+      "sequence": 8
+    },
+    {
+      "route": "K4",
+      "stop": "Riau XL",
+      "sequence": 9
+    },
+    {
+      "route": "K4",
+      "stop": "Hotel The-One-O-One",
+      "sequence": 10
+    },
+    {
+      "route": "K4",
+      "stop": "Taman Radio",
+      "sequence": 11
+    },
+    {
+      "route": "K4",
+      "stop": "Kartikasari",
+      "sequence": 12
+    },
+    {
+      "route": "K4",
+      "stop": "Rumah Sakit Santo Borromeus",
+      "sequence": 13
+    },
+    {
+      "route": "K4",
+      "stop": "Masjid Baiturrahman",
+      "sequence": 14
+    },
+    {
+      "route": "K4",
+      "stop": "Dipatiukur",
+      "sequence": 15
+    },
+    {
+      "route": "K5",
+      "stop": "UNPAD Dipatiukur",
+      "sequence": 1
+    },
+    {
+      "route": "K5",
+      "stop": "ITB Ganesha",
+      "sequence": 2
+    },
+    {
+      "route": "K5",
+      "stop": "Dispora Kota Bandung",
+      "sequence": 3
+    },
+    {
+      "route": "K5",
+      "stop": "Mahawarman",
+      "sequence": 4
+    },
+    {
+      "route": "K5",
+      "stop": "Lapangan Gasibu",
+      "sequence": 5
+    },
+    {
+      "route": "K5",
+      "stop": "PUSDAI",
+      "sequence": 6
+    },
+    {
+      "route": "K5",
+      "stop": "SMPN 14 Bandung (Lapangan Supratman A)",
+      "sequence": 7
+    },
+    {
+      "route": "K5",
+      "stop": "Taman Pramuka",
+      "sequence": 8
+    },
+    {
+      "route": "K5",
+      "stop": "Hotel Grand Tebu",
+      "sequence": 9
+    },
+    {
+      "route": "K5",
+      "stop": "Bandung Creative Hub",
+      "sequence": 10
+    },
+    {
+      "route": "K5",
+      "stop": "Hotel Horison",
+      "sequence": 11
+    },
+    {
+      "route": "K5",
+      "stop": "Muhammad Toha 1 (PT INTI A)",
+      "sequence": 12
+    },
+    {
+      "route": "K5",
+      "stop": "Simpang By Pass Soekarno Hatta",
+      "sequence": 13
+    },
+    {
+      "route": "K5",
+      "stop": "SPBU Moh. Toha",
+      "sequence": 14
+    },
+    {
+      "route": "K5",
+      "stop": "Cileunyi",
+      "sequence": 15
+    },
+    {
+      "route": "K5",
+      "stop": "IPDN",
+      "sequence": 16
+    },
+    {
+      "route": "K5",
+      "stop": "ITB Jatinangor",
+      "sequence": 17
+    },
+    {
+      "route": "K5",
+      "stop": "UNPAD Jatinangor",
+      "sequence": 18
+    },
+    {
+      "route": "K6",
+      "stop": "Terminal Leuwipanjang",
+      "sequence": 1
+    },
+    {
+      "route": "K6",
+      "stop": "SDN Babakan Tarogong",
+      "sequence": 2
+    },
+    {
+      "route": "K6",
+      "stop": "Rumah Sakit Immanuel",
+      "sequence": 3
+    },
+    {
+      "route": "K6",
+      "stop": "Muara",
+      "sequence": 4
+    },
+    {
+      "route": "K6",
+      "stop": "Muhammad Toha 1 (PT INTI A)",
+      "sequence": 5
+    },
+    {
+      "route": "K6",
+      "stop": "Palasari Radio",
+      "sequence": 6
+    },
+    {
+      "route": "K6",
+      "stop": "Zipur Dayeuhkolot",
+      "sequence": 7
+    },
+    {
+      "route": "K6",
+      "stop": "Griya Bandung Asri",
+      "sequence": 8
+    },
+    {
+      "route": "K6",
+      "stop": "Pasar Baleendah",
+      "sequence": 9
+    },
+    {
+      "route": "K6",
+      "stop": "Bumi Siliwangi",
+      "sequence": 10
+    },
+    {
+      "route": "K6",
+      "stop": "Terminal Ciparay",
+      "sequence": 11
+    },
+    {
+      "route": "K6",
+      "stop": "Terminal Majalaya",
+      "sequence": 12
+    }
+  ],
+  "buses": [
+    {
+      "plate": "D 7011 MJ",
+      "route": "K1",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7012 MJ",
+      "route": "K1",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7013 MJ",
+      "route": "K2",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7014 MJ",
+      "route": "K2",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7015 MJ",
+      "route": "K3",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7016 MJ",
+      "route": "K3",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7017 MJ",
+      "route": "K4",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7018 MJ",
+      "route": "K4",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7019 MJ",
+      "route": "K5",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7020 MJ",
+      "route": "K5",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7021 MJ",
+      "route": "K6",
+      "capacity": 30
+    },
+    {
+      "plate": "D 7022 MJ",
+      "route": "K6",
+      "capacity": 30
+    }
+  ]
+}
