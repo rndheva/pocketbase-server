@@ -36,6 +36,12 @@ Aplikasi tidak menyimpan API key apa pun; hanya token login pengguna.
 
 Dokumentasi backend ada di [`../README.md`](../README.md) dan layanan integrasi di [`../integrasi-worker/README.txt`](../integrasi-worker/README.txt).
 
+## Sumber data peta dan atribusi
+
+- Rute, halte, dan bentuk jalur Koridor 2, 3, dan 4 Metro Jabar Trans: © OpenStreetMap contributors dan Transport for Bandung ([transportforbandung.org](https://transportforbandung.org/peta-interaktif)), lisensi [ODbL](https://opendatacommons.org/licenses/odbl/). Bentuk jalur tersimpan di `src/services/routeRoads.json`.
+- Peta dasar: OpenFreeMap, OpenMapTiles, dan OpenStreetMap.
+- Posisi bus dan jumlah penumpang adalah data simulasi dari backend, bukan dari perangkat bus sungguhan.
+
 ## Akun demo
 
 Akun ini khusus untuk demo dan penilaian. Data bus dan penumpang di dalamnya adalah data simulasi.

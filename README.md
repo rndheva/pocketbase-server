@@ -197,9 +197,10 @@ Jalankan layanan:
 docker compose up -d
 ```
 
-Untuk mengisi data awal dan menjalankan simulasi, tersedia dua script di folder `scripts/`:
+Untuk mengisi data awal dan menjalankan simulasi, tersedia beberapa script di folder `scripts/`:
 
-- `import_seed.ps1` – memasukkan data awal ke database.
+- `import_seed.ps1` – memasukkan data awal ke database kosong (memakai `seed-data.json`).
+- `ganti_seed.ps1` – mengganti seluruh data rute, halte, bus, trip, posisi, dan aktivitas dengan isi file seed (bawaan: `seed-metrojabartrans.json`, rute nyata Metro Jabar Trans). Perlu login superuser dan konfirmasi `GANTI`; akun pengguna dan API key tidak disentuh. Opsi `-HanyaCek` hanya menampilkan ringkasan.
 - `simulate.ps1` – menjalankan simulasi pergerakan bus dan aktivitas penumpang. API Key dibaca dari variabel lingkungan `BISIN_API_KEY`.
 
 Skenario simulasi dipilih dengan `-Skenario`: `normal` (bawaan), `jam-sibuk`, `sepi`, `penuh`, `bocor`, atau `campuran` (setiap bus memakai skenario berbeda). Opsi `-UjiPenolakan` menyisipkan kasus uji penolakan: naik saat bus penuh, turun saat bus kosong, dan event ganda. Contoh:
@@ -214,9 +215,15 @@ $env:BISIN_API_KEY = "ISI_KUNCI"
 - **Layanan integrasi** (Cloudflare Workers, di luar STB) menggabungkan Bis.In dengan OnTime (Duo Trio) dan DELIGHT TRAVEL (sabeb). Dokumentasi, kesepakatan antarkelompok, dan cara deploy ada di [`integrasi-worker/README.txt`](integrasi-worker/README.txt). URL: `https://bisin-integrasi.bisin.workers.dev`.
 - **Aplikasi mobile** (Expo / React Native) ada di folder [`mobile/`](mobile/); cara menjalankan, membangun APK, dan akun demo (penumpang dan operator) ada di [`mobile/README.md`](mobile/README.md).
 
+## Sumber Data dan Atribusi
+
+- **Rute dan halte nyata.** Rute Koridor 2, 3, dan 4 Metro Jabar Trans beserta halte (nama dan koordinat) dan bentuk jalurnya diambil dari data OpenStreetMap melalui daftar rute Transport for Bandung ([transportforbandung.org/peta-interaktif](https://transportforbandung.org/peta-interaktif)). Isinya ada di `scripts/seed-metrojabartrans.json` (3 koridor yang dipakai); `scripts/seed-metrojabartrans-lengkap.json` memuat 6 koridor.
+- **Atribusi dan lisensi.** Data rute dan halte © OpenStreetMap contributors dan Transport for Bandung, dilisensikan di bawah [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Peta dasar pada aplikasi mobile bersumber dari OpenFreeMap, OpenMapTiles, dan OpenStreetMap.
+- **Data simulasi.** Posisi bus, jumlah penumpang, plat nomor, dan kapasitas bus tidak berasal dari perangkat sungguhan; semuanya dihasilkan oleh `simulate.ps1`.
+
 ## Catatan
 
-- Seluruh data bus, rute, halte, posisi, dan aktivitas penumpang merupakan data simulasi.
+- Rute dan halte merupakan data nyata (lihat bagian Sumber Data dan Atribusi). Data bus, posisi bus, dan aktivitas penumpang merupakan data simulasi.
 - ETA dihitung berdasarkan jarak garis lurus dan kecepatan bus. Jika kecepatan tidak tersedia, sistem menggunakan asumsi 25 km/jam.
 - ETA belum memperhitungkan kondisi lalu lintas maupun jalur jalan sebenarnya.
 - API Key dan kredensial operator tidak disimpan di repository.
